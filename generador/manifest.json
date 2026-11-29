@@ -1,0 +1,27 @@
+{
+  "id": "/generador/",
+  "name": "Generador",
+  "short_name": "Generador",
+  "description": "Emisión privada de planes nutricionales",
+  "start_url": "/generador/",
+  "scope": "/generador/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "es-MX",
+  "background_color": "#edf4fe",
+  "theme_color": "#1059b2",
+  "icons": [
+    {
+      "src": "/generador/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/generador/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
