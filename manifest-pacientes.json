@@ -1,0 +1,28 @@
+{
+  "id": "/pacientes.html",
+  "name": "Grecia García",
+  "short_name": "Grecia García",
+  "description": "Consulta de planes de alimentación personalizados, porciones y menús autorizados",
+  "lang": "es-MX",
+  "start_url": "/pacientes.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "prefer_related_applications": false,
+  "background_color": "#FFFFFF",
+  "theme_color": "#1059B2",
+  "icons": [
+    {
+      "src": "/icon-192-v7.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512-v7.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
