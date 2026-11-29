@@ -73,3 +73,27 @@ def generator_icon(n):
     (root/'generador').mkdir(exist_ok=True)
     (root/'generador'/f'icon-{n}.png').write_bytes(png)
 for n in (192,512):generator_icon(n)
+
+# Bundle OCR resources at build time. Images are processed in the browser.
+from urllib.request import urlopen, Request
+from concurrent.futures import ThreadPoolExecutor
+ocr_dir=root/'generador'/'ocr'
+ocr_dir.mkdir(parents=True,exist_ok=True)
+ocr_sources={
+'tesseract.min.js':'https://cdn.jsdelivr.net/npm/tesseract.js@5.0.0/dist/tesseract.min.js',
+'worker.min.js':'https://cdn.jsdelivr.net/npm/tesseract.js@5.0.0/dist/worker.min.js',
+'tesseract-core-lstm.wasm.js':'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core-lstm.wasm.js',
+'spa.traineddata.gz':'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int/spa.traineddata.gz'
+}
+def get_ocr(item):
+    name,url=item
+    try:
+        with urlopen(Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=18) as response:
+            data=response.read()
+        if len(data)<1000:raise ValueError('incomplete dependency')
+        (ocr_dir/name).write_bytes(data)
+        print('OCR asset',name,len(data))
+    except Exception as exc:
+        print('Optional OCR asset unavailable:',name,str(exc))
+with ThreadPoolExecutor(max_workers=4) as pool:
+    list(pool.map(get_ocr,ocr_sources.items()))
