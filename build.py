@@ -12,7 +12,7 @@ def pair(p):return ' '.join(str(round(v,3)) for v in p)
 def d(path):
     start=mid(path[-1],path[0])
     return 'M '+pair(start)+' '+' '.join('Q '+pair(p)+' '+pair(mid(p,path[(i+1)%len(path)])) for i,p in enumerate(path))+' Z'
-svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 118 118" role="img" aria-label="Manzana con cerebro"><defs><linearGradient id="blue" x1="0" x2="0.7" y1="0" y2="1"><stop stop-color="#0878DB"/><stop offset="1" stop-color="#07449A"/></linearGradient></defs>'+''.join('<path d="'+d(p)+'" fill="'+('url(#blue)' if blue else '#ffffff')+'"/>' for p,blue in contours)+'</svg>'
+svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -5 110 110" role="img" aria-label="Manzana con cerebro"><defs><linearGradient id="blue" x1="0" x2="0.7" y1="0" y2="1"><stop stop-color="#0878DB"/><stop offset="1" stop-color="#07449A"/></linearGradient></defs>'+''.join('<path d="'+d(p)+'" fill="'+('url(#blue)' if blue else '#ffffff')+'"/>' for p,blue in contours)+'</svg>'
 (root/'logo.svg').write_text(svg,encoding='utf-8')
 def sampled(p):
     out=[]
@@ -26,7 +26,7 @@ def icon(n):
     N=n*2
     rows=[bytearray([255]*(N*3)) for _ in range(N)]
     for path,blue in contours:
-        poly=[((x+12)*N/118,(y+8)*N/118) for x,y in sampled(path)]
+        poly=[((x-46.5)*N/142+N/2,(y-55.5)*N/142+N/2) for x,y in sampled(path)]
         edges=list(zip(poly,poly[1:]+poly[:1]))
         for iy in range(max(0,math.floor(min(y for x,y in poly))),min(N,math.ceil(max(y for x,y in poly)))):
             y=iy+.5
@@ -42,6 +42,7 @@ def icon(n):
             for c in range(3):row.append(sum(rows[y*2+dy][(x*2+dx)*3+c] for dy in (0,1) for dx in (0,1))//4)
         out.append(b'\x00'+row)
     png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(out),9))+chunk(b'IEND',b'')
+    (root/f'icon-{n}-v6.png').write_bytes(png)
     (root/f'icon-{n}.png').write_bytes(png)
 for n in (192,512):icon(n)
 print('Logo vectorial e iconos generados')
