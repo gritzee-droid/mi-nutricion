@@ -46,3 +46,30 @@ def icon(n):
     (root/f'icon-{n}.png').write_bytes(png)
 for n in (192,512):icon(n)
 print('Logo vectorial e iconos generados')
+
+# Independent clinician generator icon: blue tile with a white key and code lines.
+def generator_icon(n):
+    N=n*2
+    rows=[]
+    for iy in range(N):
+        y=(iy+.5)/N
+        row=bytearray()
+        for ix in range(N):
+            x=(ix+.5)/N
+            bg=(16, int(103-30*y), int(192-22*y))
+            white=(255,255,255)
+            ring=((x-.40)**2+(y-.39)**2)**.5
+            key=(.135<=ring<=.205) or (.48<=x<=.78 and abs(y-(x-.09))<.038) or (.64<=x<=.71 and .56<=y<=.71) or (.73<=x<=.80 and .65<=y<=.78)
+            line=(.22<=x<=.46 and .72<=y<=.76) or (.22<=x<=.40 and .81<=y<=.85)
+            row.extend(white if key or line else bg)
+        rows.append(row)
+    raw=[]
+    for y in range(n):
+        row=bytearray()
+        for x in range(n):
+            for c in range(3):row.append(sum(rows[2*y+dy][(2*x+dx)*3+c] for dy in (0,1) for dx in (0,1))//4)
+        raw.append(b'\x00'+row)
+    png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(raw),9))+chunk(b'IEND',b'')
+    (root/'generador').mkdir(exist_ok=True)
+    (root/'generador'/f'icon-{n}.png').write_bytes(png)
+for n in (192,512):generator_icon(n)
