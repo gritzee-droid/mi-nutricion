@@ -1,56 +1,47 @@
-import base64, pathlib, re, struct, zlib
-root = pathlib.Path(__file__).resolve().parent
-source = (root / 'index.html').read_text(encoding='utf-8')
-raw = base64.b64decode(re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)', source).group(1))
-assert raw[:8] == b'\x89PNG\r\n\x1a\n'
-pos = 8
-parts = []
-while pos < len(raw):
-    length = struct.unpack('>I', raw[pos:pos+4])[0]
-    kind = raw[pos+4:pos+8]
-    data = raw[pos+8:pos+8+length]
-    if kind == b'IHDR':
-        w,h,depth,ctype,compression,filter_method,interlace = struct.unpack('>IIBBBBB',data)
-    elif kind == b'IDAT':
-        parts.append(data)
-    pos += length+12
-assert (depth,ctype,compression,filter_method,interlace)==(8,2,0,0,0)
-stride = w*3
-pixels = zlib.decompress(b''.join(parts))
-assert len(pixels)==h*(stride+1)
-rows=[]
-previous=bytearray(stride)
-def paeth(a,b,c):
-    p=a+b-c
-    pa,pb,pc=abs(p-a),abs(p-b),abs(p-c)
-    return a if pa<=pb and pa<=pc else (b if pb<=pc else c)
-for y in range(h):
-    kind=pixels[y*(stride+1)]
-    row=bytearray(pixels[y*(stride+1)+1:(y+1)*(stride+1)])
-    for i in range(stride):
-        a=row[i-3] if i>=3 else 0
-        b=previous[i]
-        c=previous[i-3] if i>=3 else 0
-        offset=(0,a,b,(a+b)//2,paeth(a,b,c))[kind]
-        row[i]=(row[i]+offset)&255
-    rows.append(row)
-    previous=row
-def chunk(k,d):
-    return struct.pack('>I',len(d))+k+d+struct.pack('>I',zlib.crc32(k+d)&0xffffffff)
-for n in (192,512):
-    scale=0.68*n/max(w,h)
-    tw,th=round(w*scale),round(h*scale)
-    left,top=(n-tw)//2,(n-th)//2
-    output=[]
+from pathlib import Path
+import struct,zlib,math
+root=Path(__file__).resolve().parent
+src=["17,35 12,39 8,46 6,53 5,61 6,69 9,77 14,86 18,92 22,96 27,100 30,101 34,102 40,102 46,99 49,99 55,102 60,102 64,101 70,97 76,92 81,84 85,74 88,65 88,57 87,51 85,44 81,39 78,36 74,33 68,31 63,30 59,30 54,31 52,32 47,36 41,31 34,30 29,30 24,31","61,35 63,35 64,36 64,38 66,37 70,37 72,38 75,41 76,43 76,45 75,48 76,49 78,47 79,47 80,48 81,50 81,51 80,53 83,55 84,57 84,60 83,62 81,64 79,64 77,63 76,64 77,65 80,66 81,67 82,70 82,72 80,74 79,76 76,77 74,76 73,76 74,78 76,78 77,80 77,81 76,83 73,84 71,82 69,82 72,85 72,88 71,90 69,92 67,93 64,93 62,92 59,88 57,87 55,87 53,88 54,90 55,89 58,89 61,93 61,96 59,97 58,98 55,96 56,94 54,95 52,95 50,94 49,91 49,87 50,85 52,83 56,83 56,81 52,81 50,80 49,77 49,74 50,72 52,70 58,70 60,69 62,68 62,66 62,64 60,64 61,67 60,68 57,69 53,68 51,67 49,64 49,60 51,58 54,56 54,55 51,55 49,53 49,50 50,48 51,46 53,46 57,46 56,45 55,44 50,45 50,42 51,39 56,36","74,68 71,68 67,70 66,72 68,75 68,76 66,78 63,78 61,76 62,74 59,75 55,75 54,76 55,76 58,77 60,78 62,81 60,84 63,84 64,84 66,86 66,89 67,88 67,86 66,84 63,82 63,80 67,79 69,78 69,76 68,73 68,72 70,69 73,69 74,70 76,71 76,73 77,73 77,72 76,70","79,58 77,57 74,53 71,51 70,48 68,46 67,47 69,48 69,50 68,51 64,52 62,53 57,50 54,50 54,51 56,52 59,53 61,56 60,58 57,58 55,60 54,63 55,64 56,64 55,63 56,61 59,60 61,60 64,61 66,63 67,66 68,65 68,64 69,64 71,62 72,60 70,58 69,58 70,59 70,61 68,62 66,62 63,58 63,56 63,55 66,53 69,53 72,54 74,56 76,58 77,58 78,59","56,40 58,41 60,43 62,45 62,48 63,47 63,45 65,43 68,42 71,43 71,42 69,41 66,41 63,42 59,40 56,39","70,14 67,14 63,14 56,18 52,24 50,31 53,29 61,27 65,25 68,20","59,5 58,5 56,6 52,12 49,21 49,28 50,24 53,17 57,12 61,8 60,6","22,4 22,10 23,15 24,19 27,22 29,25 33,27 42,30 47,32 48,26 47,19 46,15 43,10 38,6 34,5 29,4"]
+paths=[[tuple(map(float,p.split(','))) for p in line.split()] for line in src]
+def mirror(path): return [(94-x,y) for x,y in path]
+contours=[(paths[0],True),(paths[1],False),(mirror(paths[1]),False)]
+for p in paths[2:5]: contours.extend([(p,True),(mirror(p),True)])
+contours.extend((p,True) for p in paths[5:])
+def mid(a,b):return ((a[0]+b[0])/2,(a[1]+b[1])/2)
+def pair(p):return ' '.join(str(round(v,3)) for v in p)
+def d(path):
+    start=mid(path[-1],path[0])
+    return 'M '+pair(start)+' '+' '.join('Q '+pair(p)+' '+pair(mid(p,path[(i+1)%len(path)])) for i,p in enumerate(path))+' Z'
+svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -8 118 118" role="img" aria-label="Manzana con cerebro"><defs><linearGradient id="blue" x1="0" x2="0.7" y1="0" y2="1"><stop stop-color="#0878DB"/><stop offset="1" stop-color="#07449A"/></linearGradient></defs>'+''.join('<path d="'+d(p)+'" fill="'+('url(#blue)' if blue else '#ffffff')+'"/>' for p,blue in contours)+'</svg>'
+(root/'logo.svg').write_text(svg,encoding='utf-8')
+def sampled(p):
+    out=[]
+    for i,b in enumerate(p):
+        a=mid(p[i-1],b);c=mid(b,p[(i+1)%len(p)])
+        for j in range(6):
+            t=j/6;out.append(((1-t)**2*a[0]+2*t*(1-t)*b[0]+t*t*c[0],(1-t)**2*a[1]+2*t*(1-t)*b[1]+t*t*c[1]))
+    return out
+def chunk(k,d):return struct.pack('>I',len(d))+k+d+struct.pack('>I',zlib.crc32(k+d)&0xffffffff)
+def icon(n):
+    N=n*2
+    rows=[bytearray([255]*(N*3)) for _ in range(N)]
+    for path,blue in contours:
+        poly=[((x+12)*N/118,(y+8)*N/118) for x,y in sampled(path)]
+        edges=list(zip(poly,poly[1:]+poly[:1]))
+        for iy in range(max(0,math.floor(min(y for x,y in poly))),min(N,math.ceil(max(y for x,y in poly)))):
+            y=iy+.5
+            hits=sorted(x1+(y-y1)*(x2-x1)/(y2-y1) for (x1,y1),(x2,y2) in edges if min(y1,y2)<=y<max(y1,y2))
+            color=bytes((8, max(65,int(120-55*y/N)),max(148,int(220-70*y/N)))) if blue else b'\xff\xff\xff'
+            for l,r in zip(hits[::2],hits[1::2]):
+                a=max(0,math.ceil(l-.5));b=min(N,math.ceil(r-.5))
+                if b>a:rows[iy][a*3:b*3]=color*(b-a)
+    out=[]
     for y in range(n):
-        line=bytearray([255]*(n*3))
-        if top<=y<top+th:
-            src=rows[min(h-1,int((y-top)*h/th))]
-            for x in range(tw):
-                sx=min(w-1,int(x*w/tw))*3
-                ix=(left+x)*3
-                line[ix:ix+3]=src[sx:sx+3]
-        output.append(b'\x00'+line)
-    png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(output),9))+chunk(b'IEND',b'')
+        row=bytearray()
+        for x in range(n):
+            for c in range(3):row.append(sum(rows[y*2+dy][(x*2+dx)*3+c] for dy in (0,1) for dx in (0,1))//4)
+        out.append(b'\x00'+row)
+    png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(out),9))+chunk(b'IEND',b'')
     (root/f'icon-{n}.png').write_bytes(png)
-print('Generated Grecia García icons: 192x192 and 512x512')
+for n in (192,512):icon(n)
+print('Logo vectorial e iconos generados')
