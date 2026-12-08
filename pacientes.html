@@ -247,11 +247,40 @@ function recipeCard(r,selected=false){return '<div class="panel" style="margin-t
 function filteredRecipes(){return availableRecipes().filter(recipeMatches);}
 function recipePosition(n,i=recipeIndex){return n>0?((i%n)+n)%n:0;}
 function currentRecipe(){const rr=filteredRecipes();return rr[recipePosition(rr.length)]||null;}
-function secondOptions(primary=currentRecipe()){
+function sideGroupKey(r){return groupTotals(r).map(n=>n>1e-6?'1':'0').join('');}
+function simpleSides(budget){
+ const groups=[
+ ['jit','pep','lec','esp','jic','zan','nop','ej','cha','col','apio','cer'],
+ ['pap','man','pla','fre','mel','mang','per','uva','kiw','blue','zar','dur','gua','mand','nar','gran'],
+ ['arr','papa','tor','tno','tos','sal','pas','ave','bol','gal','cam','ama'],
+ ['fri','gar','len','alu','hum','haba'],
+ ['pol','pav','pes','atu','pan','qfr','cot'],
+ ['leche','yog'],
+ [],
+ [],
+ []
+ ];
+ const sides=[];
+ for(let i=0;i<groups.length;i++){if(!(budget[i]>1e-6))continue;
+  for(const id of groups[i]){
+   if(!foodKeys(i).includes(id)||!matchingCatalogFood({id}))continue;
+   const f=F[id],raw=String(f.preparacion_previa||'');
+   const pasos=['Usa el alimento en el estado indicado en la lista de ingredientes. Si requiere cocción, cocínalo completamente antes de servir.','Mide la cantidad indicada y sirve sin añadir ingredientes no incluidos.'];
+   const r={id:'side-'+id,key:'side-'+id,source:'catalog',nombre:f.nombre,tiempo_comida:mealKind(),minutos_estimados:5,pasos,ingredientes:[{id,equivalentes:budget[i]}]};
+   if(validRecipe(r))sides.push(r);
+  }
+ }
+ return sides;
+}
+function allSecondOptions(primary=currentRecipe()){
  if(!primary)return [];
- const sig=menuSignature(primary),name=norm(primary.nombre);
- const filled=fillPresentGroups([primary])[0];
- return availableRecipes([filled]).filter(r=>menuSignature(r)!==sig&&norm(r.nombre)!==name);
+ const sig=menuSignature(primary),name=norm(primary.nombre),filled=fillPresentGroups([primary])[0],budget=recipeBudget([filled]);
+ const seen=new Set();
+ return [...availableRecipes([filled]),...simpleSides(budget)].filter(r=>{const k=menuSignature(fillPresentGroups([filled,r])[1]);if(menuSignature(r)===sig||norm(r.nombre)===name||seen.has(k))return false;seen.add(k);return true;});
+}
+function secondOptions(primary=currentRecipe()){
+ const all=allSecondOptions(primary),selected=all.find(r=>r.key===secondKey)||all[0];
+ return selected?all.filter(r=>sideGroupKey(r)===sideGroupKey(selected)):[];
 }
 function currentSecond(primary=currentRecipe()){
  const all=secondOptions(primary);
