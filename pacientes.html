@@ -250,7 +250,8 @@ function currentRecipe(){const rr=filteredRecipes();return rr[recipePosition(rr.
 function secondOptions(primary=currentRecipe()){
  if(!primary)return [];
  const sig=menuSignature(primary),name=norm(primary.nombre);
- return availableRecipes([primary]).filter(r=>menuSignature(r)!==sig&&norm(r.nombre)!==name);
+ const filled=fillPresentGroups([primary])[0];
+ return availableRecipes([filled]).filter(r=>menuSignature(r)!==sig&&norm(r.nombre)!==name);
 }
 function currentSecond(primary=currentRecipe()){
  const all=secondOptions(primary);
@@ -274,13 +275,14 @@ function fillPresentGroups(recipes){
  const targets=m().eq;const factors=totals.map((n,i)=>n>1e-6&&targets[i]>n+1e-6?targets[i]/n:1);
  return recipes.map(r=>({...r,ingredientes:r.ingredientes.map(a=>({...a,equivalentes:Number(a.equivalentes)*factors[G.indexOf(F[a.id].grupo)]}))}));
 }
-function previewRecipes(){const p=currentRecipe(),q=currentSecond(p);return fillPresentGroups([p,q].filter(Boolean));}
+function adjustedRecipes(primary,side){if(!primary)return [];const main=fillPresentGroups([primary])[0];return fillPresentGroups([main,side].filter(Boolean));}
+function previewRecipes(){const p=currentRecipe(),q=currentSecond(p);return adjustedRecipes(p,q);}
 function previewBudget(){return recipeBudget(previewRecipes());}
 function recipeNav(r,n,i,slot){return '<div class="row between"><small>Receta '+(i+1)+' de '+n+'</small></div>'+recipeCard(r)+(n>1?B(ico('refresh',18)+' Ver otra receta',slot==='primary'?'nextRecipe':'nextSecond')+B('Receta anterior',slot==='primary'?'prevRecipe':'prevSecond','secondary'):'');}
 function recipeListHTML(){
  const rr=filteredRecipes(),n=rr.length,i=recipePosition(n),r=rr[i];
  if(!r)return '<div class="notice">No hay recetas disponibles para esta búsqueda. Prueba con otro ingrediente.</div>';
- const choices=secondOptions(r),side=currentSecond(r),j=choices.findIndex(x=>x.key===side?.key),adjusted=fillPresentGroups([r,side].filter(Boolean));
+ const choices=secondOptions(r),side=currentSecond(r),j=choices.findIndex(x=>x.key===side?.key),adjusted=adjustedRecipes(r,side);
  return '<h3>Platillo principal</h3>'+recipeNav(adjusted[0],n,i,'primary')+
  (side?'<h3 style="margin-top:20px">Acompañamiento</h3>'+(secondNotice?'<small>'+esc(secondNotice)+'</small>':'')+recipeNav(adjusted[1],choices.length,j,'secondary'):'');
 }
