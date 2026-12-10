@@ -225,6 +225,59 @@ function resetBuilder(){recipeOrderSeed=(Math.random()*4294967296)>>>0;chosenRec
 function recipeBudget(reserved=chosenRecipes){const t=G.map(()=>0);for(const r of reserved)groupTotals(r).forEach((n,i)=>t[i]+=n);return G.map((_,i)=>Math.max(0,(m().eq[i]||0)-t[i]));}
 function mealKind(){let n=norm(m().name);return n.startsWith('des')?'Desayuno':n.startsWith('col')||n.startsWith('mer')?'Colación':n.startsWith('cen')?'Cena':n.startsWith('com')||n.startsWith('alm')?'Comida':m().name;}
 function matchingCatalogFood(a){const f=F[a.id],c=C.catalogs?.['gg158-v1']?.[a.id];return !!f&&!!c&&['grupo','cantidad_por_equivalente','unidad','nombre','preparacion_previa'].every(k=>String(f[k]??'')===String(c[k]??''));}
+
+function practicalAmounts(id,max,ideal){
+ const f=F[id],u=norm(f.unidad),v=numeric(f.cantidad_por_equivalente),out=new Set();
+ if(!(max>1e-8&&v>0))return [];
+ const whole=/^(piezas|mitades)$/.test(u)||['tor','crepa','cer','cla','tos','tno','sal','gal','espa'].includes(id);
+ const bases=whole?[1]:u==='g'?[5,1]:/taza/.test(u)?[1/4,1/3,1/8]:/cucharad/.test(u)?[1/2,1/4]:[1/2,1/3,1/4];
+ const add=n=>{if(n>1e-8&&n<=max+1e-8)out.add(Math.round(n*1e9)/1e9)};
+ for(const step of bases){
+  const center=ideal/step,limit=Math.floor((max+1e-8)/step);
+  for(let i=-2;i<=2;i++)add((Math.round(center)+i)*step);
+  add(step);add(limit*step);
+ }
+ return [...out].sort((a,b)=>Math.abs(a-ideal)-Math.abs(b-ideal)||a-b).slice(0,14);
+}
+function isPractical(id,e){
+ const n=numeric(F[id].cantidad_por_equivalente)*e,u=norm(F[id].unidad);
+ if(!(n>1e-8))return false;
+ const whole=/^(piezas|mitades)$/.test(u)||['tor','crepa','cer','cla','tos','tno','sal','gal','espa'].includes(id);
+ const steps=whole?[1]:u==='g'?[1]:/taza/.test(u)?[1/4,1/3,1/8]:/cucharad/.test(u)?[1/2,1/4]:[1/2,1/3,1/4];
+ return steps.some(s=>Math.abs(n/s-Math.round(n/s))<1e-6);
+}
+function practicalFoodKeys(i,e){const keys=foodKeys(i),ok=keys.filter(k=>isPractical(k,e));return ok.length?ok:keys;}
+function practicalGroup(ingredients,budget,group){
+ const total=ingredients.reduce((s,a)=>s+Number(a.equivalentes),0);
+ if(!(total>0&&budget>0))return null;
+ const goal=budget,keys=foodKeys(group);
+ let states=[{sum:0,cost:0,items:[]}];
+ for(const a of ingredients){
+  const v=numeric(F[a.id].cantidad_por_equivalente),ideal=goal*a.equivalentes/total;
+  const choices=practicalAmounts(a.id,budget*v,ideal*v).map(n=>n/v);
+  const next=new Map();
+  for(const s of states)for(const e of choices){
+   const sum=s.sum+e;if(sum>budget+1e-7)continue;
+   const cost=s.cost+Math.pow((e-ideal)/Math.max(ideal,.25),2);
+   const k=Math.round(sum*1e7),old=next.get(k);
+   if(!old||cost<old.cost)next.set(k,{sum,cost,items:[...s.items,{...a,equivalentes:e}]});
+  }
+  states=[...next.values()].sort((a,b)=>a.cost-b.cost||b.sum-a.sum).slice(0,80);
+  if(!states.length)return null;
+ }
+ const exact=states.filter(s=>Math.abs(s.sum-goal)<1e-7).sort((a,b)=>a.cost-b.cost)[0];
+ if(exact)return exact.items;
+ const rest=states.filter(s=>goal-s.sum>1e-7&&keys.some(k=>isPractical(k,goal-s.sum))).sort((a,b)=>b.sum-a.sum||a.cost-b.cost)[0];
+ return rest?rest.items:null;
+}
+function practicalRecipe(r,budget){
+ const groups=new Map();
+ for(const a of r.ingredientes){const i=G.indexOf(F[a.id].grupo);if(!groups.has(i))groups.set(i,[]);groups.get(i).push(a);}
+ const fitted=new Map();
+ for(const [i,aa] of groups){const bb=practicalGroup(aa,budget[i],i);if(!bb)return null;aa.forEach((a,j)=>fitted.set(a,bb[j]));}
+ return {...r,ingredientes:r.ingredientes.map(a=>fitted.get(a))};
+}
+
 function makeFit(r,budget,scaleAllowed){
  if(!validRecipe(r))return null;
  let totals=groupTotals(r),factor=1;
@@ -235,7 +288,7 @@ function makeFit(r,budget,scaleAllowed){
  factor=[1,.75,.5,1/3,.25].find(n=>n<=factor+1e-9)||0;
  if(!factor)return null;
  let result={...r,ingredientes:r.ingredientes.map(a=>({...a,equivalentes:Number(a.equivalentes)*factor})),factor};
- return groupTotals(result).every((n,i)=>n<=budget[i]+1e-6)?result:null;
+ result=practicalRecipe(result,budget);return result&&groupTotals(result).every((n,i)=>n<=budget[i]+1e-6)?result:null;
 }
 let christmasMode=false;
 function christmasAvailable(now=Date.now()){return now>=Date.parse('2026-12-10T00:00:00-06:00')&&now<Date.parse('2026-12-26T00:00:00-06:00');}
@@ -252,10 +305,10 @@ function recipeOptions(reserved=[]){
 }
 function availableRecipes(reserved=[]){const options=recipeOptions(reserved).filter(r=>r.source==='signed'||r.tiempo_comida===mealKind()||(r.tiempo_comida==='Cualquiera'&&(!['g-pollo-arroz','g-apio','g-nopal','g-verde','g-frijol','g-lenteja','g-arroz'].includes(r.id)||['Comida','Cena'].includes(mealKind()))));if(!christmasActive())return options.filter(r=>r.temporada!=='navidad2026');if(!reserved.length)return options.filter(r=>r.temporada==='navidad2026');return options.sort((a,b)=>Number(b.temporada==='navidad2026')-Number(a.temporada==='navidad2026'));}
 function recipeMatches(r){const terms=norm(recipeQuery).split(/\s+/).filter(Boolean);const hay=norm(r.nombre+' '+r.ingredientes.map(a=>F[a.id].nombre).join(' '));return terms.every(t=>hay.includes(t));}
-function ingredientLines(r){return r.ingredientes.map(a=>`<div class="line"><span>${esc(F[a.id].nombre)}${F[a.id].preparacion_previa?`<br><small>${esc(F[a.id].preparacion_previa)}</small>`:''}</span><strong>${q(a.id,Number(a.equivalentes))}</strong></div>`).join('')}
+function ingredientLines(r){return r.ingredientes.map(a=>`<div class="line"><span>${esc(F[a.id].nombre)}</span><strong>${q(a.id,Number(a.equivalentes))}</strong></div>`).join('')}
 function dailySupp(){return p().supp.filter(s=>s.meal===-1).map(s=>`<div class="daily-supp"><span class="symbol">${ico('pill',23)}</span><div><div class="eyebrow">Mi suplementación</div><strong>${esc(s.name)}</strong><small>${esc(s.dose)}</small></div></div>`).join('')}
 function home(){return `<div class="hero"><div><h2>¡Hola, ${esc(p().name.split(' ')[0])}!</h2><small>Qué gusto acompañarte.</small></div>${ico('heart',30)}</div>${dailySupp()}<h3 class="section-label">¿Qué vamos a comer hoy?</h3><div class="grid">${p().meals.map((x,i)=>`<button class="tile" data-act="menu:${i}"><span class="symbol">${ico(norm(x.name).startsWith('des')?'sun':norm(x.name).startsWith('col')?'apple':norm(x.name).startsWith('cen')?'moon':'cloche',30)}</span><strong>${esc(x.name)}</strong><small>Ver opciones de menús</small></button>`).join('')}</div>${christmasButton()}<button class="contact portionsnew" data-act="portions"><span class="symbol">${ico('list',26)}</span><span class="grow"><strong>Mis porciones</strong><br><small>Arma tus propios platillos.</small></span>${ico('next',18)}</button><button class="contact whatsapp" data-act="wa">${ico('message',30)}<span class="grow"><strong>Contacta a Grecia</strong><br><small>Escríbeme por WhatsApp</small></span>${ico('next',18)}</button>${B('Ingresar nuevo código','import','secondary import-row')}`}
-function recipeCard(r,selected=false){return '<div class="panel" style="margin-top:9px"><div class="row between"><small>'+esc(r.source==='signed'?'Receta autorizada':'Receta del catálogo')+'</small><small>'+esc(r.minutos_estimados)+' min</small></div><h3>'+esc(r.nombre)+'</h3>'+(r.referencia?'<small>'+esc(r.referencia)+' · preparación con ingredientes previamente cocidos</small>':'')+ingredientLines(r)+(recipeOpen[r.key]?'<h3>Preparación</h3><ol>'+r.pasos.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><small>Usa ingredientes previamente preparados cuando corresponda. No añadas alimentos ni grasas sin contabilizarlos.</small>':'')+B(recipeOpen[r.key]?'Ocultar preparación':'Ver preparación','recipePrep:'+r.key,'subtle')+'</div>';}
+function recipeCard(r,selected=false){return '<div class="panel" style="margin-top:9px"><div class="row between"><small>'+esc(r.source==='signed'?'Receta autorizada':'Receta del catálogo')+'</small><small>'+esc(r.minutos_estimados)+' min</small></div><h3>'+esc(r.nombre)+'</h3>'+ingredientLines(r)+(recipeOpen[r.key]?'<h3>Preparación</h3><ol>'+r.pasos.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><small>Usa ingredientes previamente preparados cuando corresponda. No añadas alimentos ni grasas sin contabilizarlos.</small>':'')+B(recipeOpen[r.key]?'Ocultar preparación':'Ver preparación','recipePrep:'+r.key,'subtle')+'</div>';}
 function recipeFamily(r){
  const name=norm(r.nombre);
  const families=[[/\bmolletes?\b/,'mollete'],[/\b(?:tacos?|taquitos?)\b/,'taco'],[/\btostadas?\b/,'tostada'],[/\bquesadillas?\b/,'quesadilla'],[/\b(?:sandwich(?:es)?|tortas?|bolillo|telera)\b/,'sandwich'],[/\b(?:omelette|omelet|tortilla de huevo|claras?|huevos?)\b/,'huevo'],[/\b(?:yogur|yogurt|yoghurt)\b/,'yogur'],[/\b(?:avena|porridge)\b/,'avena'],[/\b(?:crepas?|hot cakes?|pancakes?)\b/,'crepa'],[/\b(?:licuados?|batidos?|smoothies?)\b/,'licuado'],[/\bensaladas?\b/,'ensalada'],[/\b(?:pasta|espagueti|espaguetis|fideos|macarrones)\b/,'pasta'],[/\b(?:sopas?|caldos?|crema de)\b/,'sopa'],[/\b(?:relleno|rellena|rellenos|rellenas)\b/,'relleno']];
@@ -305,7 +358,7 @@ function simpleSides(budget){
    const f=F[id],raw=String(f.preparacion_previa||'');
    const pasos=['Usa el alimento en el estado indicado en la lista de ingredientes. Si requiere cocción, cocínalo completamente antes de servir.','Mide la cantidad indicada y sirve sin añadir ingredientes no incluidos.'];
    const r={id:'side-'+id,key:'side-'+id,source:'catalog',nombre:f.nombre,tiempo_comida:mealKind(),minutos_estimados:5,pasos,ingredientes:[{id,equivalentes:budget[i]}]};
-   if(validRecipe(r))sides.push(r);
+   if(validRecipe(r)&&isPractical(id,budget[i]))sides.push(r);
   }
  }
  return sides;
@@ -337,11 +390,7 @@ function moveSecond(step){
  const all=secondOptions(),current=currentSecond(),n=all.length;
  if(n){secondKey=all[recipePosition(n,Math.max(0,all.findIndex(r=>r.key===current?.key))+step)].key;complements={};secondNotice='';showComplements=false;}
 }
-function fillPresentGroups(recipes){
- const totals=G.map(()=>0);for(const r of recipes)groupTotals(r).forEach((v,i)=>totals[i]+=v);
- const targets=m().eq;const factors=totals.map((n,i)=>n>1e-6&&targets[i]>n+1e-6?targets[i]/n:1);
- return recipes.map(r=>({...r,ingredientes:r.ingredientes.map(a=>({...a,equivalentes:Number(a.equivalentes)*factors[G.indexOf(F[a.id].grupo)]}))}));
-}
+function fillPresentGroups(recipes){return recipes;}
 function adjustedRecipes(primary,side){if(!primary)return [];const main=fillPresentGroups([primary])[0];return fillPresentGroups([main,side].filter(Boolean));}
 function previewRecipes(){const p=currentRecipe(),q=currentSecond(p);return adjustedRecipes(p,q);}
 function previewBudget(){return recipeBudget(previewRecipes());}
@@ -358,13 +407,13 @@ function menuPage(){
  return christmasBanner()+tabs()+supp()+
  (options.length?'<input id="recipeSearch" aria-label="Buscar receta principal" placeholder="Buscar por platillo o ingrediente…" value="'+esc(recipeQuery)+'" style="width:100%;margin:10px 0"><div id="recipeList">'+recipeListHTML()+'</div>':'')+
  (!options.length&&christmasActive()?'<div class="notice">No hay un platillo navideño compatible con este tiempo de comida y tus restricciones. Puedes usar tus porciones o volver a las recetas habituales.</div>':'')+
- (has&&groups.length?'<div id="meal-complements" class="panel" style="margin-top:16px"><p>Para completar este tiempo de comida faltan alimentos de los siguientes grupos: <strong>'+esc(groups.map(i=>G[i]).join(', '))+'</strong>. Puedes elegir los alimentos que prefieras de tu plan.</p>'+B(showComplements?'Ocultar alimentos':'Completar mi tiempo de comida','toggleComplements',showComplements?'secondary':'')+(showComplements?groups.map(i=>'<label style="display:block;margin:12px 0">'+esc(G[i])+'<select data-complement="'+i+'" style="width:100%;margin-top:5px"><option value="">Elige un alimento</option>'+foodKeys(i).map(k=>'<option value="'+esc(k)+'" '+(complements[i]===k?'selected':'')+'>'+esc(F[k].nombre)+' · '+q(k,budget[i])+'</option>').join('')+'</select></label>').join(''):'')+'</div>':'')+
+ (has&&groups.length?'<div id="meal-complements" class="panel" style="margin-top:16px"><p>Para completar este tiempo de comida faltan alimentos de los siguientes grupos: <strong>'+esc(groups.map(i=>G[i]).join(', '))+'</strong>. Puedes elegir los alimentos que prefieras de tu plan.</p>'+B(showComplements?'Ocultar alimentos':'Completar mi tiempo de comida','toggleComplements',showComplements?'secondary':'')+(showComplements?groups.map(i=>'<label style="display:block;margin:12px 0">'+esc(G[i])+'<select data-complement="'+i+'" style="width:100%;margin-top:5px"><option value="">Elige un alimento</option>'+practicalFoodKeys(i,budget[i]).map(k=>'<option value="'+esc(k)+'" '+(complements[i]===k?'selected':'')+'>'+esc(F[k].nombre)+' · '+q(k,budget[i])+'</option>').join('')+'</select></label>').join(''):'')+'</div>':'')+
  (has&&(groups.length===0||showComplements||done)?(done?'<div class="notice"><strong>Tu comida está completa.</strong></div>':'')+'<button class="btn" data-act="finishBuilder" '+(done?'':'disabled')+'>Ver mi comida completa</button>':'')+
  B('Armar otra comida con mis porciones','portionsCurrent','secondary')+'<button type="button" id="mealScrollCue" class="scroll-cue" data-act="scrollMeal" aria-label="Ver acompañamiento o alimentos faltantes" title="Ver más abajo" hidden><span>Ver más abajo</span><span class="scroll-cue-icon">'+ico('down',19)+'</span></button>';
 }
 function builderSummary(){let budget=recipeBudget();return christmasBanner()+tabs()+supp()+'<div class="panel"><h2>Mi '+esc(m().name.toLowerCase())+'</h2>'+chosenRecipes.map(r=>'<h3>'+esc(r.nombre)+'</h3>'+ingredientLines(r)+'<ol>'+r.pasos.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>').join('')+(budget.some(n=>n>1e-6)?'<h3>Complementos</h3>'+budget.map((n,i)=>n>1e-6&&foodKeys(i).includes(complements[i])?'<div class="line"><span>'+esc(F[complements[i]].nombre)+'</span><strong>'+q(complements[i],n)+'</strong></div>':'').join(''):'')+'<div class="notice"><strong>Tu comida está completa.</strong></div></div>'+B('Editar mi comida','editBuilder','secondary')+B('Empezar de nuevo','resetBuilder','secondary');}
 function portionPage(){let aa=active(),done=aa.filter(i=>sel[selectionKey(i)]&&foodKeys(i).includes(sel[selectionKey(i)])),base=baseRecipe;return tabs()+(summary?'<div class="panel"><h2>Mi '+esc(m().name.toLowerCase())+'</h2>'+(base?'<h3>'+esc(base.nombre)+'</h3>'+ingredientLines(base)+'<h3>Complementos</h3>':'')+done.map(i=>{let k=sel[selectionKey(i)];return '<div class="line"><span>'+esc(F[k].nombre)+(F[k].preparacion_previa?'<br><small>'+esc(F[k].preparacion_previa)+'</small>':'')+'</span><strong>'+q(k,portionQty(i))+'</strong></div>'}).join('')+supp()+'</div>'+B('Cambiar algún alimento','editSelection','secondary')+B('Copiar mi selección','copySelection','secondary'):(base?'<div class="panel"><h3>'+esc(base.nombre)+'</h3>'+ingredientLines(base)+'</div><h3>Completa tu '+esc(m().name.toLowerCase())+'</h3><small>Solo elige los alimentos que faltan. Las cantidades del menú ya están descontadas.</small>':'<h3>Arma tu '+esc(m().name.toLowerCase())+'</h3><small>Selecciona un alimento de cada grupo. No necesitas comer todos los de la lista.</small>')+'<div class="row between"><small>'+done.length+' de '+aa.length+' grupos seleccionados</small></div><div class="progress"><span style="width:'+(aa.length?done.length/aa.length*100:100)+'%"></span></div>'+aa.map(i=>{let k=sel[selectionKey(i)],keys=foodKeys(i),ok=k&&keys.includes(k);return '<div class="group"><button class="grouphead row" data-act="group:'+i+'"><span style="color:'+gc[i]+'">'+ico(gi[i],18)+'</span><span class="grow"><strong>'+esc(G[i])+'</strong>'+(ok?'<br><small>'+esc(F[k].nombre)+' · '+q(k,portionQty(i))+'</small>':'')+'</span>'+(ok?ico('check',17):'')+ico('down',15)+'</button>'+(group===i?'<div class="groupbody"><input id="foodsearch" placeholder="Buscar alimento…" value="'+esc(search)+'"><div id="foodlist">'+foodList(i)+'</div></div>':'')+'</div>'}).join('')+supp()+'<button class="btn" data-act="summary" '+(done.length===aa.length?'':'disabled')+'>Ver mi comida completa</button>')+B('Empezar una nueva selección','resetSelection','secondary')+B('Ver menús de '+esc(m().name.toLowerCase()),'menusCurrent','secondary')}
-function foodList(i){return foodKeys(i).filter(k=>norm(F[k].nombre).includes(norm(search))).map(k=>'<button class="food '+(sel[selectionKey(i)]===k?'selected':'')+'" data-act="pick:'+i+':'+esc(k)+'"><span style="color:#0039a6">'+(sel[selectionKey(i)]===k?ico('check',16):'○')+'</span><span class="grow">'+esc(F[k].nombre)+(F[k].preparacion_previa?'<br><small>'+esc(F[k].preparacion_previa)+'</small>':'')+'</span><strong>'+q(k,portionQty(i))+'</strong></button>').join('')||'<p class="muted">No hay alimentos disponibles en esta búsqueda.</p>'}
+function foodList(i){return practicalFoodKeys(i,portionQty(i)).filter(k=>norm(F[k].nombre).includes(norm(search))).map(k=>'<button class="food '+(sel[selectionKey(i)]===k?'selected':'')+'" data-act="pick:'+i+':'+esc(k)+'"><span style="color:#0039a6">'+(sel[selectionKey(i)]===k?ico('check',16):'○')+'</span><span class="grow">'+esc(F[k].nombre)+(F[k].preparacion_previa?'<br><small>'+esc(F[k].preparacion_previa)+'</small>':'')+'</span><strong>'+q(k,portionQty(i))+'</strong></button>').join('')||'<p class="muted">No hay alimentos disponibles en esta búsqueda.</p>'}
 function contact(){return `${btn(ico('back',16)+' Inicio','home')}<div class="panel" style="text-align:center"><span class="symbol" style="margin:auto auto 12px">${ico('message',30)}</span><h2>Contacta a Grecia</h2><p>¿Tienes dudas sobre tu alimentación?</p><button class="btn" data-act="wa" ${store.whatsapp?'':'disabled'}>Abrir WhatsApp</button>${!store.whatsapp?'<small>Número del consultorio pendiente de configurar.</small>':''}</div>`}
 async function copy(t){try{await navigator.clipboard.writeText(t);alert('Copiado')}catch(e){let a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove();}}
 function setMeal(i){resetBuilder();baseRecipe=null;meal=i;idx=0;group=active()[0]??-1;search='';summary=false;showPrep=false;}
