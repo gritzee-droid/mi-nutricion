@@ -459,19 +459,27 @@ function mealLogRefresh(){
 function mealLogStars(special=false){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  document.getElementById('ggMealStars')?.remove();
- const layer=document.createElement('div');layer.id='ggMealStars';layer.setAttribute('aria-hidden','true');
+ const layer=document.createElement('div');layer.id='ggMealStars';layer.setAttribute('aria-hidden','true');if(special)layer.classList.add('gg-stars-special');
  const palettes=[['#f7eed9','#c2a16a','#92733e'],['#fff7e7','#ddc59b','#b49a68'],['#f3e7cc','#b99b65','#8e7448']];
  const ns='http://www.w3.org/2000/svg';
- for(let i=0;i<(special?38:23);i++){
+ if(special){
+  const halo=document.createElement('div');halo.className='gg-star-halo';
+  const emblem=document.createElement('div');emblem.className='gg-star-emblem';
+  emblem.innerHTML='<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ggGrandGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0" stop-color="#fff4d9"/><stop offset=".32" stop-color="#e8c981"/><stop offset=".66" stop-color="#bb9149"/><stop offset="1" stop-color="#f2deb0"/></linearGradient></defs><circle cx="60" cy="60" r="48" fill="none" stroke="#d5b577" stroke-width=".8"/><circle cx="60" cy="60" r="43" fill="none" stroke="#d5b577" stroke-width=".5" stroke-dasharray="1.5 4"/><path d="M60 12 C64 41 79 56 108 60 C79 64 64 79 60 108 C56 79 41 64 12 60 C41 56 56 41 60 12Z" fill="url(#ggGrandGold)" stroke="#ad8747" stroke-width=".65"/><path d="M60 22V98M22 60H98" stroke="#fff7df" stroke-width=".8" opacity=".7"/></svg>';
+  halo.appendChild(emblem);
+  for(let j=0;j<20;j++){const ray=document.createElement('i');ray.className='gg-star-ray';ray.style.setProperty('--angle',(j*18)+'deg');ray.style.setProperty('--radius',(92+(j%3)*32)+'px');ray.style.setProperty('--ray-size',(j%3===0?15:8)+'px');ray.style.setProperty('--ray-delay',((j%4)*.10)+'s');halo.appendChild(ray)}
+  layer.appendChild(halo);
+ }
+ for(let i=0;i<(special?60:23);i++){
   const star=document.createElement('span'),svg=document.createElementNS(ns,'svg'),shape=document.createElementNS(ns,'path'),defs=document.createElementNS(ns,'defs'),gradient=document.createElementNS(ns,'linearGradient'),id='ggStarMetal'+i,colors=palettes[i%palettes.length];
   svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('aria-hidden','true');gradient.setAttribute('id',id);gradient.setAttribute('x1','0%');gradient.setAttribute('y1','0%');gradient.setAttribute('x2','100%');gradient.setAttribute('y2','100%');
   colors.forEach((c,j)=>{const stop=document.createElementNS(ns,'stop');stop.setAttribute('offset',[0,.48,1][j]);stop.setAttribute('stop-color',c);gradient.appendChild(stop)});
   defs.appendChild(gradient);svg.appendChild(defs);
   shape.setAttribute('d',i%5===0?'M16 2 L19 13 L30 16 L19 19 L16 30 L13 19 L2 16 L13 13 Z':'M16 1 C17.3 10.8 20.5 14 30 16 C20.5 18 17.3 21.2 16 31 C14.7 21.2 11.5 18 2 16 C11.5 14 14.7 10.8 16 1 Z');
   shape.setAttribute('fill',i%5===0?'none':'url(#'+id+')');shape.setAttribute('stroke','url(#'+id+')');shape.setAttribute('stroke-width',i%5===0?'0.8':'0.4');shape.setAttribute('stroke-linejoin','round');svg.appendChild(shape);star.appendChild(svg);
-  star.style.setProperty('--x',(4+Math.random()*92)+'%');star.style.setProperty('--drift',(Math.random()*58-29)+'px');star.style.setProperty('--size',((special?12:10)+Math.random()*(special?20:16))+'px');star.style.setProperty('--delay',(Math.random()*(special?1.2:.7))+'s');star.style.setProperty('--duration',((special?3.8:3.2)+Math.random()*1.05)+'s');star.style.setProperty('--spin',(Math.random()*58-29)+'deg');layer.appendChild(star)
+  star.style.setProperty('--x',(4+Math.random()*92)+'%');star.style.setProperty('--drift',(Math.random()*58-29)+'px');star.style.setProperty('--size',((special?16:10)+Math.random()*(special?24:16))+'px');star.style.setProperty('--delay',(special?(.65+Math.random()*2.0):Math.random()*.7)+'s');star.style.setProperty('--duration',((special?4.2:3.2)+Math.random()*1.05)+'s');star.style.setProperty('--spin',(Math.random()*58-29)+'deg');layer.appendChild(star)
  }
- document.body.appendChild(layer);setTimeout(()=>layer.remove(),special?6200:5100);
+ document.body.appendChild(layer);setTimeout(()=>layer.remove(),special?8100:5100);
 }
 const GG_DAILY_RECOGNITION='gg.meal-recognition.v1:';
 function mealLogCelebrate(full,day){
@@ -757,4 +765,16 @@ header.subheader+main .tabs button{font-size:11px;line-height:1.18;padding:5px 3
 
 .gg-daily-supp{margin:0 0 8px;border:1px solid #c8d9ef;border-radius:10px;background:#f0f5fc;color:#173762;font-size:13px;overflow:hidden}.gg-daily-supp summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:7px 11px;box-sizing:border-box;cursor:pointer;list-style:none;font-weight:600;line-height:1.2}.gg-daily-supp summary::-webkit-details-marker{display:none}.gg-daily-supp summary svg{flex:none;color:#1059b2;transition:transform .2s ease}.gg-daily-supp[open] summary svg{transform:rotate(180deg)}.gg-daily-supp summary:focus-visible{outline:2px solid #1059b2;outline-offset:-3px;border-radius:10px}.gg-daily-supp-body{padding:0 11px 8px;border-top:1px solid #d6e3f3}.gg-daily-supp-item{padding:8px 0 3px;overflow-wrap:anywhere}.gg-daily-supp-item+.gg-daily-supp-item{border-top:1px solid #d6e3f3;margin-top:5px}.gg-daily-supp-item strong{display:block;font-size:15px;font-weight:700;line-height:1.3;color:#123e62}.gg-daily-supp-item small{display:block;font-size:13px;line-height:1.4;color:#3c596c}@media(prefers-reduced-motion:reduce){.gg-daily-supp summary svg{transition:none}}
 
+
+#ggMealStars.gg-stars-special span svg{filter:drop-shadow(0 0 4px #c6a05a55)}
+.gg-star-halo{position:absolute;left:50%;top:43%;width:0;height:0;z-index:1;pointer-events:none}
+.gg-star-halo:before,.gg-star-halo:after{content:"";position:absolute;left:0;top:0;width:150px;height:150px;border:1px solid #c9a761;border-radius:50%;opacity:0;transform:translate(-50%,-50%) scale(.4);animation:gg-grand-ring 2.6s .12s ease-out both}
+.gg-star-halo:after{animation-delay:.55s;border-color:#e4c88e}
+.gg-star-emblem{position:absolute;left:0;top:0;width:min(148px,34vw);height:min(148px,34vw);opacity:0;animation:gg-grand-emblem 2.8s ease-in-out both}
+#ggMealStars .gg-star-emblem svg{width:100%;height:100%;filter:drop-shadow(0 3px 13px #bc94466b)}
+.gg-star-ray{position:absolute;left:0;top:0;width:var(--ray-size);height:var(--ray-size);margin:calc(var(--ray-size)/-2);background:linear-gradient(140deg,#f5e2b5,#b48c49);clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);opacity:0;animation:gg-grand-ray 2.1s var(--ray-delay) ease-out both}
+@keyframes gg-grand-emblem{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}48%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.18)}}
+@keyframes gg-grand-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}20%{opacity:.7}100%{opacity:0;transform:translate(-50%,-50%) scale(2.65)}}
+@keyframes gg-grand-ray{0%{opacity:0;transform:rotate(var(--angle)) translateX(26px) scale(.5)}26%{opacity:.95}100%{opacity:0;transform:rotate(var(--angle)) translateX(var(--radius)) scale(.7)}}
+@media(prefers-reduced-motion:reduce){#ggMealStars.gg-stars-special{display:none}}
 </style></body></html>
