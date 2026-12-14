@@ -502,6 +502,15 @@ function mealLogConfetti(){
  }
  requestAnimationFrame(frame);
 }
+function mealLogDailyConfetti(day){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const key='gg.meal-confetti.daily.v1:'+plan.patientId;
+ try{
+  if(localStorage.getItem(key)===day)return;
+  localStorage.setItem(key,day);
+ }catch(e){return;}
+ mealLogConfetti();
+}
 function mealLogToggle(i){
  if(!Number.isInteger(i)||!p().meals[i])return;
  const log=mealLogRead(),day=mealLogDay(),a=Array.isArray(log[day])?log[day].slice():[];
@@ -511,7 +520,7 @@ function mealLogToggle(i){
  if(done){
   mealLogPulseStar(i);
   const total=p().meals.length;
-  if(total>0&&mealLogCount(log,day)===total)mealLogConfetti();
+  if(total>0&&mealLogCount(log,day)===total)mealLogDailyConfetti(day);
  }else{
   mealLogStarHost(i)?.querySelector('.gg-meal-local-star')?.remove();
   document.getElementById('ggMealConfetti')?.remove();
