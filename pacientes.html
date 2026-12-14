@@ -464,29 +464,46 @@ function mealLogPulseStar(i){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const host=mealLogStarHost(i);if(!host)return;
  host.querySelector('.gg-meal-local-star')?.remove();
- const star=document.createElement('div');star.className='gg-meal-local-star';star.setAttribute('aria-hidden','true');star.textContent='⭐';
- host.appendChild(star);setTimeout(()=>star.remove(),1200);
+ const layer=document.createElement('div');layer.className='gg-meal-local-star';layer.setAttribute('aria-hidden','true');
+ const rect=host.getBoundingClientRect();
+ layer.style.setProperty('--star-cover',String(Math.max(4,Math.hypot(rect.width,rect.height)/15+1)));
+ layer.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#1059B2" d="M50 4 Q53 4 56 11 L67 34 L93 38 Q100 39 94 45 L75 64 L80 90 Q81 97 74 93 L50 80 L26 93 Q19 97 20 90 L25 64 L6 45 Q0 39 7 38 L33 34 L44 11 Q47 4 50 4Z"/></svg>';
+ host.appendChild(layer);setTimeout(()=>layer.remove(),1450);
 }
 function mealLogConfetti(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  document.getElementById('ggMealConfetti')?.remove();
  const layer=document.createElement('div');layer.id='ggMealConfetti';layer.setAttribute('aria-hidden','true');
  const colors=['#0878DB','#07449A','#C6A15C','#E3CB95','#91BDE8','#F4F6FA'];
- const width=window.innerWidth,height=window.innerHeight;
+ const width=window.innerWidth,height=window.innerHeight,particles=[];
  for(let j=0;j<86;j++){
-  const piece=document.createElement('i'),angle=-Math.PI+Math.random()*Math.PI,force=.60+Math.random()*.50;
-  const dx=Math.cos(angle)*width*.70*force,dy=Math.sin(angle)*Math.min(height*.52,420)*force;
-  piece.style.setProperty('--dx',dx+'px');piece.style.setProperty('--dy',dy+'px');
-  piece.style.setProperty('--mid-x',(dx*.83)+'px');piece.style.setProperty('--mid-y',(dy*.92+height*.16)+'px');
-  piece.style.setProperty('--end-x',(dx*1.05+(Math.random()-.5)*45)+'px');
-  piece.style.setProperty('--end-y',(height*.77+Math.random()*height*.15)+'px');
-  piece.style.setProperty('--w',(3+Math.random()*5)+'px');piece.style.setProperty('--h',(j%5===0?5:8+Math.random()*7)+'px');
-  piece.style.setProperty('--delay',(Math.random()*.18)+'s');piece.style.setProperty('--duration',(2.6+Math.random()*1.25)+'s');
-  piece.style.setProperty('--spin',((Math.random()-.5)*850)+'deg');piece.style.backgroundColor=colors[j%colors.length];
-  if(j%5===0)piece.className='gg-confetti-dot';
+  const piece=document.createElement('i');
+  const angle=(Math.random()-.5)*2,spread=angle*width*(.26+Math.random()*.18),drift=(Math.random()-.5)*width*.10;
+  const delay=Math.random()*.14,duration=4.4+Math.random()*1.7;
+  piece.style.width=(3+Math.random()*5)+'px';piece.style.height=(j%5===0?5:8+Math.random()*7)+'px';
+  piece.style.backgroundColor=colors[j%colors.length];if(j%5===0)piece.className='gg-confetti-dot';
   layer.appendChild(piece);
+  particles.push({piece,spread,drift,delay,duration,phase:Math.random()*Math.PI*2,spin:(Math.random()-.5)*620,originY:Math.random()*height*.045});
  }
- document.body.appendChild(layer);setTimeout(()=>layer.remove(),4200);
+ document.body.appendChild(layer);
+ const start=performance.now();
+ function frame(now){
+  if(!layer.isConnected)return;
+  const elapsed=(now-start)/1000;let remaining=false;
+  for(const q of particles){
+   const t=elapsed-q.delay;if(t<0){remaining=true;continue}
+   const u=Math.min(1,t/q.duration);
+   if(u>=1){q.piece.style.opacity='0';continue}
+   remaining=true;
+   const x=q.spread*(1-Math.exp(-t*3.8))+q.drift*u+Math.sin(t*2.2+q.phase)*8*(1-Math.exp(-t*3));
+   const y=q.originY+height*.88*(.82*u+.18*u*u);
+   const opacity=Math.min(1,t/.10,(1-u)/.18);
+   q.piece.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) rotate('+(q.spin*u).toFixed(2)+'deg)';
+   q.piece.style.opacity=String(Math.max(0,opacity));
+  }
+  if(remaining)requestAnimationFrame(frame);else layer.remove();
+ }
+ requestAnimationFrame(frame);
 }
 function mealLogToggle(i){
  if(!Number.isInteger(i)||!p().meals[i])return;
@@ -762,7 +779,7 @@ header.subheader+main .tabs button{font-size:11px;line-height:1.18;padding:5px 3
 .gg-meal-mark{width:100%;border:1px solid #d6e3ef;border-radius:10px;background:#fff;color:#456381;display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:7px 10px;margin:3px 0 8px;font-size:13px;font-weight:600;min-height:44px;text-align:left}
 .gg-meal-mark-compact{margin:0;border:0;border-top:1px solid #e1eaf2;border-radius:0;justify-content:center;padding:5px 5px;gap:5px;font-size:11px;font-weight:600;min-height:42px;line-height:1.2}
 .gg-meal-check{width:22px;height:22px;border:1.5px solid #8fa8bf;border-radius:6px;display:grid;place-items:center;background:white;flex:none;color:transparent}.gg-meal-check svg{width:16px;height:16px}.gg-meal-mark.is-done{color:#07449A;background:#eaf3ff;border-color:#a8cbef}.gg-meal-mark.is-done .gg-meal-check{background:linear-gradient(145deg,#0878DB,#07449A);border-color:#07449A;color:white}
-.gg-meal-tile,.gg-meal-mark{position:relative}.gg-meal-local-star{position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;font-size:30px;line-height:1;opacity:0;animation:gg-star-pop 1.1s ease-in-out forwards;filter:drop-shadow(0 2px 5px #b99b6540)}@keyframes gg-star-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.35)}52%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}100%{opacity:0;transform:translate(-50%,-50%) scale(.12)}}#ggMealConfetti{position:fixed;inset:0;z-index:2000;pointer-events:none;overflow:hidden}#ggMealConfetti i{position:absolute;left:50%;top:34%;width:var(--w);height:var(--h);border-radius:1px;opacity:0;animation:gg-confetti-burst var(--duration) var(--delay) ease-out forwards}#ggMealConfetti i.gg-confetti-dot{height:var(--w);border-radius:50%}@keyframes gg-confetti-burst{0%{opacity:0;transform:translate(0,0) scale(.5) rotate(0)}6%{opacity:.95}28%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1) rotate(100deg)}57%{opacity:.95;transform:translate(var(--mid-x),var(--mid-y)) rotate(220deg)}80%{opacity:.85}100%{opacity:0;transform:translate(var(--end-x),var(--end-y)) rotate(var(--spin))}}
+.gg-meal-tile,.gg-meal-mark{position:relative}.gg-meal-local-star{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;border-radius:inherit;isolation:isolate}.gg-meal-local-star svg{position:absolute;left:50%;top:50%;width:36px;height:36px;opacity:0;transform-origin:center;animation:gg-star-fill 1.35s ease-in-out forwards;filter:none}@keyframes gg-star-fill{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}53%{opacity:1;transform:translate(-50%,-50%) scale(var(--star-cover))}100%{opacity:0;transform:translate(-50%,-50%) scale(var(--star-cover))}}#ggMealConfetti{position:fixed;inset:0;z-index:2000;pointer-events:none;overflow:hidden}#ggMealConfetti i{position:absolute;left:50%;top:17%;border-radius:1px;opacity:0;will-change:transform,opacity}#ggMealConfetti i.gg-confetti-dot{border-radius:50%}
 @media(prefers-reduced-motion:reduce){#ggMealConfetti,.gg-meal-local-star{display:none}.gg-log-progress span,.gg-log-toggle svg{transition:none}}
 </style>
 <style id="ggMonthStyle">
