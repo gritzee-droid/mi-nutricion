@@ -224,7 +224,7 @@ const VEGAN_FOODS=new Set(["jit","pep","esp","lec","ceb","zan","nop","bro","cham
 const LEGACY_VPAS={"nombre":"Pasta cocida sin huevo ni derivados animales","grupo":"Cereales","cantidad_por_equivalente":"1/2","unidad":"taza","preparacion_previa":"Verificar etiqueta; medir cocida en agua, sin caldo animal."};
 function veganFood(k,f){const c=C.produceFoods?.[k]||C.veganFoods?.[k]||C.veganProteins?.[k]||C.catalogs['gg158-v1'][k];const match=v=>!!v&&!!f&&['grupo','cantidad_por_equivalente','unidad','nombre','preparacion_previa'].every(a=>String(v[a]??'')===String(f[a]??''));return VEGAN_FOODS.has(k)&&(match(C.smae2024Foods?.[k])||match(c)||(k==='vpas'&&match(LEGACY_VPAS)));}
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const ico=(n,size=24)=>{const d={apple:'M12 7c-3-2-7-2-9 2-2 5 2 12 5 13 2 0 3-1 4-1s2 1 4 1c3-1 7-8 5-13-2-4-6-4-9-2ZM12 7c0-3 2-5 5-5M12 5C9 5 7 3 7 2',list:'M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1',cloche:'M3 19h18M5 16a7 7 0 0 1 14 0H5ZM12 9V6m-2 0h4M2 16h20',coffee:'M4 7h13v8a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zm13 1h2a3 3 0 0 1 0 6h-2M2 22h20M7 2v3m5-3v3',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',moon:'M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z',scale:'M12 3v18M4 7h16M4 7l-3 7h6Zm16 0-3 7h6ZM7 21h10',message:'M21 11a9 9 0 0 1-9 9 11 11 0 0 1-4-1l-5 2 1-5a9 9 0 1 1 17-5ZM8 9c1 3 3 5 6 5l2-2-3-2-1 1-2-2 1-1-2-3Z',heart:'M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-5 5 2 11 8 16 6-5 13-11 8-16Z',check:'m5 12 4 4 10-10',next:'m9 5 7 7-7 7',back:'m15 5-7 7 7 7',down:'m5 9 7 7 7-7',food:'M3 3v5a4 4 0 0 0 8 0V3M7 3v18M20 3c-4 2-5 6-5 10h5m0-10v18',carrot:'m3 21 5-13c3-5 9 1 6 4Zm10-14 3-4m0 6 5-4',wheat:'M12 22V3m0 5c-5 0-6-4-6-5 5 0 6 3 6 5Zm0 5c5 0 6-4 6-5-5 0-6 3-6 5Zm0 5c-5 0-6-4-6-5 5 0 6 3 6 5Z',bean:'M7 3c8-4 18 8 12 15-6 7-16 1-16-5 0-4 6-2 6-6 0-2-4-2-2-4Z',fish:'M2 12c4-5 10-7 15 0-5 7-11 5-15 0Zm15 0 5-4v8Z',milk:'M8 2h8v4l3 5v11H5V11l3-5Zm0 4h8M5 12h14',drop:'M12 2c3 6 7 9 7 13a7 7 0 0 1-14 0c0-4 4-7 7-13Z',nut:'m12 2 9 5v10l-9 5-9-5V7Zm0 6 4 4-4 4-4-4Z',pill:'M5 5a5 5 0 0 1 7 0l7 7a5 5 0 0 1-7 7l-7-7a5 5 0 0 1 0-7Zm4 11 7-7',refresh:'M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 7M4 12l2 7a8 8 0 0 0 13-3'}[n]||'M5 12h14M12 5v14';return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`};
+const ico=(n,size=24)=>{const d={calendar:'M5 5h14v16H5zM5 10h14M8 3v4M16 3v4M9 14h2m2 0h2M9 17h2m2 0h2',apple:'M12 7c-3-2-7-2-9 2-2 5 2 12 5 13 2 0 3-1 4-1s2 1 4 1c3-1 7-8 5-13-2-4-6-4-9-2ZM12 7c0-3 2-5 5-5M12 5C9 5 7 3 7 2',list:'M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1',cloche:'M3 19h18M5 16a7 7 0 0 1 14 0H5ZM12 9V6m-2 0h4M2 16h20',coffee:'M4 7h13v8a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zm13 1h2a3 3 0 0 1 0 6h-2M2 22h20M7 2v3m5-3v3',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',moon:'M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z',scale:'M12 3v18M4 7h16M4 7l-3 7h6Zm16 0-3 7h6ZM7 21h10',message:'M21 11a9 9 0 0 1-9 9 11 11 0 0 1-4-1l-5 2 1-5a9 9 0 1 1 17-5ZM8 9c1 3 3 5 6 5l2-2-3-2-1 1-2-2 1-1-2-3Z',heart:'M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-5 5 2 11 8 16 6-5 13-11 8-16Z',check:'m5 12 4 4 10-10',next:'m9 5 7 7-7 7',back:'m15 5-7 7 7 7',down:'m5 9 7 7 7-7',food:'M3 3v5a4 4 0 0 0 8 0V3M7 3v18M20 3c-4 2-5 6-5 10h5m0-10v18',carrot:'m3 21 5-13c3-5 9 1 6 4Zm10-14 3-4m0 6 5-4',wheat:'M12 22V3m0 5c-5 0-6-4-6-5 5 0 6 3 6 5Zm0 5c5 0 6-4 6-5-5 0-6 3-6 5Zm0 5c-5 0-6-4-6-5 5 0 6 3 6 5Z',bean:'M7 3c8-4 18 8 12 15-6 7-16 1-16-5 0-4 6-2 6-6 0-2-4-2-2-4Z',fish:'M2 12c4-5 10-7 15 0-5 7-11 5-15 0Zm15 0 5-4v8Z',milk:'M8 2h8v4l3 5v11H5V11l3-5Zm0 4h8M5 12h14',drop:'M12 2c3 6 7 9 7 13a7 7 0 0 1-14 0c0-4 4-7 7-13Z',nut:'m12 2 9 5v10l-9 5-9-5V7Zm0 6 4 4-4 4-4-4Z',pill:'M5 5a5 5 0 0 1 7 0l7 7a5 5 0 0 1-7 7l-7-7a5 5 0 0 1 0-7Zm4 11 7-7',refresh:'M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 7M4 12l2 7a8 8 0 0 0 13-3'}[n]||'M5 12h14M12 5v14';return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`};
 const gi=['carrot','apple','wheat','bean','fish','milk','drop','nut','food','fish'],gc=['#498254','#bf6174','#b8914c','#9a7456','#be6262','#6286bc','#b69a39','#a3835a','#a3835a','#be6262'];
 const numeric=x=>{let s=String(x).trim().replace(',','.');const fr={'¼':.25,'½':.5,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125};if(s in fr)return fr[s];if(/[¼½¾⅓⅔⅛]/.test(s)){let ch=s.match(/[¼½¾⅓⅔⅛]/)[0];return Number(s.replace(ch,'').trim()||0)+fr[ch]}if(/^\d+\s+\d+\/\d+$/.test(s)){let [w,f]=s.split(/\s+/);return +w+numeric(f)}if(/^\d+\/\d+$/.test(s)){let [a,b]=s.split('/').map(Number);return b?a/b:NaN}return s===''?NaN:Number(s)};
 const fmt=n=>{let w=Math.floor(n+1e-7),v=n-w, f=[[1/8,'⅛'],[1/4,'¼'],[1/3,'⅓'],[3/8,'⅜'],[1/2,'½'],[5/8,'⅝'],[2/3,'⅔'],[3/4,'¾'],[7/8,'⅞']].find(x=>Math.abs(x[0]-v)<1e-5);return Math.abs(v)<1e-5?String(w):f?(w?w+' ':'')+f[1]:String(+n.toFixed(3))};
@@ -406,17 +406,25 @@ function monthRegister(){
  const earlier=Object.keys(mealLogRead()).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today).sort()[0];
  const start=earlier||today;
  const expiry=plan.noExpiry===true?null:mealLogDay(new Date(plan.issuedAt+planDuration(plan)*DAY));
- records.push({id:plan.id,start,expiry,names:p().meals.map(m=>m.name)});
- monthSave(records);
+ const names=p().meals.map(m=>m.name),prev=records[records.length-1];
+ if(prev&&prev.id!==plan.id&&prev.start<=start&&(!prev.expiry||prev.expiry>=start)){
+  const current=mealLogRead(),old=monthReadLog(prev.id)[start];
+  if(!Array.isArray(current[start])&&Array.isArray(old)){
+   const carried=names.map(n=>prev.names.some((label,i)=>label===n&&old[i]===true));
+   if(carried.some(Boolean)){current[start]=carried;try{localStorage.setItem(mealLogKey(),JSON.stringify(current))}catch(e){}}
+  }
+ }
+ records.push({id:plan.id,start,expiry,names});monthSave(records);
 }
 function monthReadLog(id){try{const x=JSON.parse(localStorage.getItem(GG_MEAL_LOG+plan.patientId+':'+id)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(e){return {}}}
 function monthDayStats(day,records,today){
  if(day>today)return null;
- // The most recently registered plan owns the date. On renewal day retain checked meals with matching names.
- const eligible=records.filter(r=>r.start<=day&&(!r.expiry||day<r.expiry||day===today&&day===r.expiry&&r.id===plan.id&&validity(plan)==='active'));
+ // Latest plan owns the date, even after expiry; never resume a replaced plan.
+ const eligible=records.filter(r=>r.start<=day);
  const rec=eligible[eligible.length-1];if(!rec)return null;
  const log=monthReadLog(rec.id),a=Array.isArray(log[day])?log[day]:[];
- const checks=rec.names.map((name,i)=>a[i]===true||eligible.some(r=>r.id!==rec.id&&rec.start===day&&r.names.some((n,j)=>n===name&&monthReadLog(r.id)[day]?.[j]===true)));
+ if(rec.expiry&&day>=rec.expiry&&!(day===rec.expiry&&(a.some(v=>v===true)||day===today&&rec.id===plan.id&&validity(plan)==='active')))return null;
+ const checks=rec.names.map((name,i)=>a[i]===true);
  return {total:rec.names.length,done:checks.filter(Boolean).length,names:rec.names,checks};
 }
 function monthData(offset=0,now=new Date()){
