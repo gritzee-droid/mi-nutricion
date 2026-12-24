@@ -60,3 +60,5 @@
 .ggx-calendar-legend{display:flex;align-items:center;gap:6px;font-size:11px;color:#526f8a;margin:10px 0 0}.ggx-calendar-legend i{display:inline-block;width:6px;height:6px;border-radius:50%}
 .ggx-calendar-limit{display:block;color:#526f8a;font-size:12px;line-height:1.4;margin:4px 0 10px}
 @media(max-width:350px){.ggx-week-select{font-size:10px;padding:5px}.ggx-week-label strong{font-size:11px}.ggx-calendar-day{min-height:55px}}
+
+.ggx-complements{margin-top:16px}.ggx-complements h3{font-size:16px;line-height:1.45;font-weight:650;color:#173762;margin:0 0 11px}.ggx-complements .ggx-ingredient{align-items:center}.ggx-complements .ggx-food-info small{margin-top:4px}

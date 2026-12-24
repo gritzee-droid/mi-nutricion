@@ -39,12 +39,9 @@ const GG_PLANNER = (() => {
     return '<div class="ggx-preparation"><h3>Preparación</h3>'+(r.ggCustomized?'<p class="ggx-context">Guía adaptada a tus intercambios: la técnica y el tiempo pueden cambiar según el alimento elegido.</p>':'')+'<ol>'+r.pasos.map((t,i)=>'<li><span class="ggx-step">'+(i+1)+'</span><span>'+esc(t)+'</span></li>').join('')+'</ol></div>';
   }
   function getRecipe(slot){return previewRecipes()[slot==='primary'?0:1]||null}
-  function openSwap(slot,i){
-    if(screen!=='menus'||fixedDinnerRecipe())return;
-    const r=getRecipe(slot), a=r?.ingredientes[i]; if(!a)return;
-    const base=r.ggBase||r, g=G.indexOf(F[base.ingredientes[i].id].grupo);
-    if(g<0)return;
-    swap={slot,i,g,key:recipeKey(base,slot),baseId:base.ingredientes[i].id,current:a.id,eq:a.equivalentes};
+  function showFoodDialog(){
+    if(!swap)return;
+    const {g,current,eq,type}=swap;
     let dlg=document.getElementById('ggx-swap-dialog');
     if(!dlg){
       dlg=document.createElement('dialog');dlg.id='ggx-swap-dialog';dlg.className='ggx-dialog';document.body.append(dlg);
@@ -52,26 +49,64 @@ const GG_PLANNER = (() => {
       dlg.addEventListener('click',e=>{if(e.target===dlg)closeSwap()});
       dlg.addEventListener('input',e=>{if(e.target.id==='ggx-swap-search')renderOptions(e.target.value)});
     }
-    dlg.innerHTML='<div class="ggx-dialog-header"><div><small>Intercambio de alimentos</small><h2>Elige '+esc(groupName(g).toLowerCase())+'</h2></div><button type="button" data-act="ggSwapClose" aria-label="Cerrar" class="ggx-close">×</button></div><div class="ggx-current"><span>Actual</span><strong>'+esc(F[a.id].nombre)+'</strong><b>'+q(a.id,a.equivalentes)+'</b></div><p class="ggx-context">La cantidad se ajusta automáticamente a los equivalentes de tu plan.</p><input id="ggx-swap-search" type="search" autocomplete="off" placeholder="Buscar alimento" aria-label="Buscar alimento"><div id="ggx-swap-options" class="ggx-options"></div>';
+    dlg.setAttribute('aria-label',type==='complement'?'Elegir alimento para completar la comida':'Intercambio de alimentos');
+    dlg.innerHTML='<div class="ggx-dialog-header"><div><small>'+(type==='complement'?'Completa tu comida':'Intercambio de alimentos')+'</small><h2>Elige '+esc(groupName(g).toLowerCase())+'</h2></div><button type="button" data-act="ggSwapClose" aria-label="Cerrar" class="ggx-close">×</button></div>'+(current&&F[current]?'<div class="ggx-current"><span>Actual</span><strong>'+esc(F[current].nombre)+'</strong><b>'+q(current,eq)+'</b></div>':'')+'<p class="ggx-context">La cantidad se ajusta automáticamente a los equivalentes de tu plan.</p><input id="ggx-swap-search" type="search" autocomplete="off" placeholder="Buscar alimento" aria-label="Buscar alimento"><div id="ggx-swap-options" class="ggx-options"></div>';
     renderOptions('');
     if(!dlg.open)dlg.showModal();
   }
+  function openSwap(slot,i){
+    if(screen!=='menus'||fixedDinnerRecipe())return;
+    const r=getRecipe(slot),a=r?.ingredientes[i];if(!a)return;
+    const base=r.ggBase||r,g=G.indexOf(F[base.ingredientes[i].id].grupo);
+    if(g<0)return;
+    swap={type:'ingredient',slot,i,g,key:recipeKey(base,slot),baseId:base.ingredientes[i].id,current:a.id,eq:a.equivalentes};
+    showFoodDialog();
+  }
+  function complementState(g){
+    if(screen!=='menus'||fixedDinnerRecipe()||!Number.isInteger(g)||g<0||g>=G.length)return null;
+    const recipes=previewRecipes(),eq=recipeBudget(recipes)[g];
+    if(!recipes.length||!Number.isFinite(eq)||eq<=EPS)return null;
+    return {g,eq,key:JSON.stringify([plan.patientId,plan.id,meal,g,eq,recipes.map(r=>[r.key,menuSignature(r)])])};
+  }
+  function openComplement(g){
+    const state=complementState(g);if(!state)return;
+    const current=allowed(complements[g],g)?complements[g]:null;
+    swap={...state,type:'complement',current,baseId:null};showFoodDialog();
+  }
+  function optionKeys(state){
+    const {g,eq,current,type}=state;
+    const keys=type==='complement'?practicalFoodKeys(g,eq):foodKeys(g);
+    return [...new Set([...(current&&allowed(current,g)?[current]:[]),...keys])].filter(k=>allowed(k,g));
+  }
   function renderOptions(search){
     if(!swap)return;
-    const {g,eq,current,baseId}=swap;
-    const options=foodKeys(g).filter(k=>allowed(k,g)&&norm(F[k].nombre).includes(norm(search))).sort((a,b)=>Number(b===current)-Number(a===current)||F[a].nombre.localeCompare(F[b].nombre,'es'));
+    const {eq,current,baseId}=swap;
+    const options=optionKeys(swap).filter(k=>norm(F[k].nombre).includes(norm(search))).sort((a,b)=>Number(b===current)-Number(a===current)||F[a].nombre.localeCompare(F[b].nombre,'es'));
     const el=document.getElementById('ggx-swap-options');
     if(el)el.innerHTML=options.length?options.map(k=>'<button type="button" class="ggx-option '+(k===current?'ggx-option-current':'')+'" data-act="ggSwapPick:'+esc(k)+'"><span><strong>'+esc(F[k].nombre)+'</strong>'+(k===baseId?'<small>Ingrediente original</small>':'')+portionPrepHTML(k)+'</span><b>'+q(k,eq)+'</b>'+(k===current?ico('check',18):ico('next',16))+'</button>').join(''):'<p class="muted">No hay coincidencias en este grupo.</p>';
   }
   function closeSwap(){const dlg=document.getElementById('ggx-swap-dialog');if(dlg?.open)dlg.close();swap=null}
   function chooseSwap(id){
     if(!swap||screen!=='menus')return;
+    if(swap.type==='complement'){
+      const {g,key}=swap,state=complementState(g);
+      if(!state||state.key!==key||!optionKeys(swap).includes(id))return;
+      complements[g]=id;showComplements=true;closeSwap();render();return;
+    }
     const {slot,i,g,key,baseId}=swap,r=getRecipe(slot);
     if(!r||key!==recipeKey(r.ggBase||r,slot)||!allowed(id,g))return;
     const values={...(drafts.get(key)||{})};
     if(id===baseId)delete values[i];else values[i]=id;
     Object.keys(values).length?drafts.set(key,values):drafts.delete(key);
     closeSwap();render();
+  }
+  function complementRows(groups,budget){
+    if(!groups.length)return '';
+    const hint=groups.length===1?'Elige un alimento para completar tu tiempo de alimentación.':'Elige un alimento de cada grupo para completar tu tiempo de alimentación.';
+    return '<section id="meal-complements" class="panel ggx-complements"><h3>'+hint+'</h3><div class="ggx-ingredients">'+groups.map(g=>{
+      const eq=budget[g],id=complements[g],selected=allowed(id,g);
+      return '<div class="ggx-ingredient"><span class="ggx-food-icon" aria-hidden="true" style="color:'+gc[g]+'">'+ico(gi[g],20)+'</span><div class="ggx-food-info"><strong>'+esc(selected?F[id].nombre:groupName(g))+'</strong><small>'+esc(selected?groupName(g):'Elige un alimento')+'</small>'+(selected?portionPrepHTML(id):'')+'</div><div class="ggx-food-right">'+(selected?'<b>'+q(id,eq)+'</b>':'')+'<button type="button" class="ggx-change" data-act="ggComplement:'+g+'" aria-label="'+esc((selected?'Cambiar ':'Elegir ')+groupName(g))+'">'+(selected?'Cambiar '+ico('refresh',14):'Elegir '+ico('down',14))+'</button></div></div>';
+    }).join('')+'</div></section>';
   }
   function reset(){drafts.clear();closeSwap();dates=null;periodOffset=0;returnScreen=null;message='';clearTimeout(messageTimer)}
   function storageKey(){return 'ggMealShoppingV1:'+plan.patientId+':'+plan.id}
@@ -201,6 +236,7 @@ const GG_PLANNER = (() => {
   function clearChecks(){const data=read();for(const k of Object.keys(data.checked))if(k.startsWith(filter+'|'))delete data.checked[k];if(write(data))render()}
   async function handle(k,v,w){
     if(k==='ggSwap'){openSwap(v,Number(w));return true}
+    if(k==='ggComplement'){openComplement(Number(v));return true}
     if(k==='ggSwapClose'){closeSwap();return true}
     if(k==='ggSwapPick'){chooseSwap(v);return true}
     if(['ggDateToggle','ggWeekPrev','ggWeekNext','ggSelectWeek','ggSelectPeriod','ggClearDates'].includes(k)){calendarAction(k,v);return true}
@@ -217,5 +253,5 @@ const GG_PLANNER = (() => {
     if(e.target.matches('[data-ggx-check]')){setCheck(e.target.dataset.ggxCheck,e.target.checked);return true}
     return false;
   }
-  return {apply,title,rows,prep,reset,toolbar,shortcut,planPanel,homeTile,list,handle,change,allowed,aggregate,itemsForMeal,save,read,filtered};
+  return {apply,title,rows,prep,reset,toolbar,shortcut,planPanel,homeTile,list,handle,change,allowed,aggregate,itemsForMeal,save,read,filtered,complementRows};
 })();
