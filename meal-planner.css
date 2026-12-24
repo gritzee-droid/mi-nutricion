@@ -68,3 +68,6 @@
 .ggx-recipe-nav .btn{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;width:100%;min-height:44px;height:auto;margin:0;padding:7px 8px;font-size:13px;font-weight:700;line-height:1.2;border-radius:10px;text-align:center}
 .ggx-recipe-nav .btn svg{width:15px;height:15px;flex:none}
 @media(max-width:350px){.ggx-recipe-nav{gap:6px}.ggx-recipe-nav .btn{font-size:12px;padding:6px 5px;gap:4px}}
+
+/* Botón de preparación compacto y centrado */
+.btn.subtle.ggx-prep-toggle{display:flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;min-height:40px;margin:10px auto 0;padding:6px 12px;font-size:13px;line-height:1.25;font-weight:650;border-radius:9px}

@@ -102,7 +102,7 @@ const GG_PLANNER = (() => {
   }
   function complementRows(groups,budget){
     if(!groups.length)return '';
-    const hint=groups.length===1?'Elige un alimento para completar tu tiempo de alimentación.':'Elige un alimento de cada grupo para completar tu tiempo de alimentación.';
+    const hint=groups.length===1?'Completa tu tiempo de alimentación con un alimento de la siguiente lista.':'Completa tu tiempo de alimentación con un alimento de cada grupo de la siguiente lista.';
     return '<section id="meal-complements" class="panel ggx-complements"><h3>'+hint+'</h3><div class="ggx-ingredients">'+groups.map(g=>{
       const eq=budget[g],id=complements[g],selected=allowed(id,g);
       return '<div class="ggx-ingredient"><span class="ggx-food-icon" aria-hidden="true" style="color:'+gc[g]+'">'+ico(gi[g],20)+'</span><div class="ggx-food-info"><strong>'+esc(selected?F[id].nombre:groupName(g))+'</strong><small>'+esc(selected?groupName(g):'Elige un alimento')+'</small>'+(selected?portionPrepHTML(id):'')+'</div><div class="ggx-food-right">'+(selected?'<b>'+q(id,eq)+'</b>':'')+'<button type="button" class="ggx-change" data-act="ggComplement:'+g+'" aria-label="'+esc((selected?'Cambiar ':'Elegir ')+groupName(g))+'">'+(selected?'Cambiar '+ico('refresh',14):'Elegir '+ico('down',14))+'</button></div></div>';
