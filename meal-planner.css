@@ -46,3 +46,5 @@
 .ggx-calendar button:focus-visible,.ggx-save button:focus-visible{outline:2px solid #0758b8;outline-offset:2px}
 .ggx-save .btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:350px){.ggx-calendar{padding:7px}.ggx-week-grid{gap:3px}.ggx-calendar-day span{font-size:9px}.ggx-calendar-day{min-height:55px}}
+
+.ggx-shopping-shortcut{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:10px 12px;margin:8px 0 14px;border:1px solid #c5d9f4;border-radius:12px;background:#fff;color:#0758b8;font-size:13px;font-weight:700;text-align:left}.ggx-shopping-shortcut span{display:flex;align-items:center;gap:8px}.ggx-shopping-shortcut svg{flex:none}.ggx-shopping-shortcut:hover{background:#eaf3ff}.ggx-shopping-shortcut:focus-visible{outline:2px solid #0758b8;outline-offset:2px}

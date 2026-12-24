@@ -3,7 +3,7 @@
 const GG_PLANNER = (() => {
   const drafts = new Map();
   const EPS=1e-6;
-  let swap=null, dates=null, weekOffset=0, filter='all', message='', messageTimer;
+  let swap=null, dates=null, weekOffset=0, filter='all', message='', messageTimer, returnScreen=null;
   const today=()=>mealLogDay();
   const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'long'});
   const groupName=i=>p().diet==='vegan'&&i===4?'Proteínas vegetales':G[i];
@@ -73,7 +73,7 @@ const GG_PLANNER = (() => {
     Object.keys(values).length?drafts.set(key,values):drafts.delete(key);
     closeSwap();render();
   }
-  function reset(){drafts.clear();closeSwap();dates=null;weekOffset=0;message='';clearTimeout(messageTimer)}
+  function reset(){drafts.clear();closeSwap();dates=null;weekOffset=0;returnScreen=null;message='';clearTimeout(messageTimer)}
   function storageKey(){return 'ggMealShoppingV1:'+plan.patientId+':'+plan.id}
   function read(){
     try{const s=JSON.parse(localStorage.getItem(storageKey())||'{}');return {meals:s&&s.meals&&typeof s.meals==='object'&&!Array.isArray(s.meals)?s.meals:{},checked:s&&s.checked&&typeof s.checked==='object'&&!Array.isArray(s.checked)?s.checked:{}};}
@@ -108,10 +108,10 @@ const GG_PLANNER = (() => {
   function notice(t){message=t;clearTimeout(messageTimer);const el=document.getElementById('ggx-status');if(el)el.textContent=t;messageTimer=setTimeout(()=>{message='';const s=document.getElementById('ggx-status');if(s)s.textContent=''},3500)}
   function toolbar(){
     const chosen=selectedDates(),week=weekDays(),available=week.filter(safeDate),data=read();
-    const n=chosen.length,saved=chosen.filter(d=>data.meals[d]?.[String(meal)]).length;
+    const n=chosen.length,saved=chosen.filter(d=>data.meals[d]?.[String(meal)]).length,manual=screen==='portions'&&!fixedDinnerRecipe();
     const allWeek=available.length>0&&available.every(d=>dates.has(d));
     const dow=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-    return '<section class="panel ggx-save"><h3>Planifica tu menú</h3><p class="ggx-calendar-hint">Elige todos los días que quieras consumir este menú.</p><div class="ggx-calendar"><div class="ggx-week-nav"><button type="button" data-act="ggWeekPrev" aria-label="Semana anterior" '+(weekOffset===0?'disabled':'')+'>‹</button><strong>'+esc(miniDate(week[0])+' – '+miniDate(week[6]))+'</strong><button type="button" data-act="ggWeekNext" aria-label="Semana siguiente" '+(weekDays(weekOffset+1)[0]>maxDate()?'disabled':'')+'>›</button></div><div class="ggx-week-grid">'+week.map((d,i)=>'<button type="button" class="ggx-calendar-day'+(dates.has(d)?' ggx-calendar-selected':'')+'" data-act="ggDateToggle:'+d+'" aria-label="'+esc(dateLabel(d))+'" aria-pressed="'+dates.has(d)+'" '+(!safeDate(d)?'disabled':'')+'><span>'+dow[i]+'</span><b>'+Number(d.slice(-2))+'</b></button>').join('')+'</div><div class="ggx-calendar-actions"><button type="button" class="ggx-change" data-act="ggSelectWeek" '+(!available.length?'disabled':'')+'>'+(allWeek?'Quitar semana':'Elegir semana')+'</button><button type="button" class="ggx-change" data-act="ggClearDates" '+(!n?'disabled':'')+'>Limpiar</button></div><div class="ggx-selection-summary" aria-live="polite"><strong>'+n+' '+(n===1?'día seleccionado':'días seleccionados')+'</strong>'+(n?'<small>'+esc(chosen.length<=7?chosen.map(miniDate).join(' · '):miniDate(chosen[0])+' – '+miniDate(chosen[n-1]))+'</small>':'')+'</div></div><button type="button" class="btn" data-act="ggSaveMeal" '+(!n?'disabled':'')+'>'+(n>1?'Guardar menú en '+n+' días':saved?'Actualizar menú en mi lista':'Agregar menú a mi lista')+'</button>'+B('Ver mi lista de compras','ggShopping','secondary')+'<small id="ggx-status" role="status" aria-live="polite">'+esc(message)+'</small>'+(saved?'<small class="ggx-calendar-hint">Se actualizará el menú del mismo tiempo de comida en '+saved+' '+(saved===1?'día ya guardado.':'días ya guardados.')+'</small>':'')+'</section>';
+    return '<section class="panel ggx-save"><h3>'+(manual?'Planifica tus porciones':'Planifica tu menú')+'</h3><p class="ggx-calendar-hint">'+(manual?'Elige todos los días que quieras consumir estos alimentos.':'Elige todos los días que quieras consumir este menú.')+'</p><div class="ggx-calendar"><div class="ggx-week-nav"><button type="button" data-act="ggWeekPrev" aria-label="Semana anterior" '+(weekOffset===0?'disabled':'')+'>‹</button><strong>'+esc(miniDate(week[0])+' – '+miniDate(week[6]))+'</strong><button type="button" data-act="ggWeekNext" aria-label="Semana siguiente" '+(weekDays(weekOffset+1)[0]>maxDate()?'disabled':'')+'>›</button></div><div class="ggx-week-grid">'+week.map((d,i)=>'<button type="button" class="ggx-calendar-day'+(dates.has(d)?' ggx-calendar-selected':'')+'" data-act="ggDateToggle:'+d+'" aria-label="'+esc(dateLabel(d))+'" aria-pressed="'+dates.has(d)+'" '+(!safeDate(d)?'disabled':'')+'><span>'+dow[i]+'</span><b>'+Number(d.slice(-2))+'</b></button>').join('')+'</div><div class="ggx-calendar-actions"><button type="button" class="ggx-change" data-act="ggSelectWeek" '+(!available.length?'disabled':'')+'>'+(allWeek?'Quitar semana':'Elegir semana')+'</button><button type="button" class="ggx-change" data-act="ggClearDates" '+(!n?'disabled':'')+'>Limpiar</button></div><div class="ggx-selection-summary" aria-live="polite"><strong>'+n+' '+(n===1?'día seleccionado':'días seleccionados')+'</strong>'+(n?'<small>'+esc(chosen.length<=7?chosen.map(miniDate).join(' · '):miniDate(chosen[0])+' – '+miniDate(chosen[n-1]))+'</small>':'')+'</div></div><button type="button" class="btn" data-act="ggSaveMeal" '+(!n?'disabled':'')+'>'+(n>1?(manual?'Guardar alimentos en ':'Guardar menú en ')+n+' días':saved?(manual?'Actualizar alimentos en mi lista':'Actualizar menú en mi lista'):(manual?'Agregar alimentos a mi lista':'Agregar menú a mi lista'))+'</button>'+B('Ver mi lista de compras','ggShopping','secondary')+'<small id="ggx-status" role="status" aria-live="polite">'+esc(message)+'</small>'+(saved?'<small class="ggx-calendar-hint">Se actualizará el menú del mismo tiempo de comida en '+saved+' '+(saved===1?'día ya guardado.':'días ya guardados.')+'</small>':'')+'</section>';
   }
   function itemsForMeal(){
     let items=[],names=[];
@@ -119,17 +119,19 @@ const GG_PLANNER = (() => {
     if(fixed&&['menus','builderSummary','portions'].includes(screen)){
       items=fixed.ingredientes.map(a=>({id:a.id,eq:Number(a.equivalentes)}));names=[fixed.nombre];
       if(!m().fixedSalad){const g=G.indexOf('Verduras'),id=complements[g];if(!allowed(id,g))return null;items.push({id,eq:1})}
-    }else if(screen==='builderSummary'){
-      if(!chosenRecipes.length)return null;
-      items=chosenRecipes.flatMap(r=>r.ingredientes.map(a=>({id:a.id,eq:Number(a.equivalentes)})));
-      names=chosenRecipes.map(r=>r.ggCustomized?'Menú personalizado · '+r.nombre:r.nombre);
-      const budget=recipeBudget(chosenRecipes);
+    }else if(screen==='builderSummary'||screen==='menus'){
+      const recipes=screen==='menus'?previewRecipes():chosenRecipes;
+      if(!recipes.length)return null;
+      items=recipes.flatMap(r=>r.ingredientes.map(a=>({id:a.id,eq:Number(a.equivalentes)})));
+      names=recipes.map(r=>r.ggCustomized?'Menú personalizado · '+r.nombre:r.nombre);
+      const budget=recipeBudget(recipes);
       for(let i=0;i<budget.length;i++)if(budget[i]>EPS){const id=complements[i];if(!allowed(id,i))return null;items.push({id,eq:budget[i]})}
-    }else if(screen==='portions'&&summary){
+    }else if(screen==='portions'){
       if(baseRecipe){items=baseRecipe.ingredientes.map(a=>({id:a.id,eq:Number(a.equivalentes)}));names=[baseRecipe.nombre]}
       for(const i of active()){const id=sel[selectionKey(i)];if(!allowed(id,i))return null;items.push({id,eq:portionQty(i)})}
       if(!names.length)names=['Selección de porciones'];
     }else return null;
+    if(!items.length)return null;
     const sums=G.map(()=>0);
     for(const a of items){const i=G.indexOf(F[a.id]?.grupo);if(i<0||!allowed(a.id,i)||!Number.isFinite(a.eq)||a.eq<=0)return null;sums[i]+=a.eq}
     if(sums.some((n,i)=>Math.abs(n-(m().eq[i]||0))>EPS))return null;
@@ -148,6 +150,9 @@ const GG_PLANNER = (() => {
     return Object.entries(data.meals).filter(([d,v])=>validDate(d)&&v&&typeof v==='object'&&!Array.isArray(v)).sort(([a],[b])=>a.localeCompare(b)).flatMap(([d,m])=>Object.entries(m).filter(([i,e])=>/^\d+$/.test(i)&&e&&typeof e.name==='string'&&typeof e.title==='string'&&Array.isArray(e.items)).sort(([a],[b])=>+a-+b).map(([i,e])=>({d,i,e})));
   }
   function shoppingCount(){return entries(read()).length}
+  function shortcut(){return '<button type="button" class="ggx-shopping-shortcut" data-act="ggShopping"><span>'+ico('list',18)+' Mi lista de compras</span>'+ico('next',16)+'</button>'}
+  function planPanel(){return itemsForMeal()?toolbar():''}
+  function returnButton(label){return returnScreen?B('Volver a mi comida','ggReturnMeal','secondary'):B(label,'home','secondary')}
   function homeTile(){const n=shoppingCount();return '<button class="contact ggx-shopping-tile" data-act="ggShopping"><span class="symbol">'+ico('list',26)+'</span><span class="grow"><strong>Mi lista de compras</strong><br><small>'+(n?n+(n===1?' menú guardado':' menús guardados'):'Guarda tus menús y organiza tus compras.')+'</small></span>'+ico('next',18)+'</button>'}
   function aggregate(all){
     const map=new Map();
@@ -167,11 +172,11 @@ const GG_PLANNER = (() => {
     const data=read(),all=entries(data),shown=filtered(data),rows=aggregate(shown);
     const days=[...new Set(all.map(x=>x.d))],done=rows.filter(r=>checked(data,r)).length;
     return '<div class="ggx-list-hero"><div><h2>Mi lista de compras</h2><p>Ingredientes de los menús que seleccionaste, con sus cantidades sumadas.</p></div><span class="symbol">'+ico('list',31)+'</span></div>'+
-      (!all.length?'<div class="panel ggx-empty"><h3>Aún no hay menús guardados</h3><p>Elige una receta, completa tu comida y agrégala a la lista para comenzar.</p>'+B('Elegir mis menús','home')+'</div>':
+      (!all.length?'<div class="panel ggx-empty"><h3>Aún no hay menús guardados</h3><p>Elige una receta, completa tu comida y agrégala a la lista para comenzar.</p>'+returnButton('Elegir mis menús')+'</div>':
       '<section class="panel ggx-list-filter"><label for="ggx-shopping-date"><strong>Mostrar compras de</strong></label><select id="ggx-shopping-date"><option value="all">Todos los días guardados</option>'+days.map(d=>'<option value="'+d+'" '+(filter===d?'selected':'')+'>'+esc(dateLabel(d))+'</option>').join('')+'</select><div class="row between"><small>'+shown.length+' menú'+(shown.length!==1?'s':'')+' guardado'+(shown.length!==1?'s':'')+'</small><small>'+done+' de '+rows.length+' comprados</small></div><div class="progress"><span style="width:'+(rows.length?done/rows.length*100:0)+'%"></span></div></section>'+
       (rows.length?'<div class="ggx-shopping-actions">'+B('Copiar lista','ggCopyShopping')+B('Desmarcar compras','ggClearChecks','secondary')+'</div>':'')+
       G.map((g,i)=>{const group=rows.filter(r=>r.g===i);return group.length?'<section class="panel ggx-shop-group"><h3>'+esc(groupName(i))+'</h3>'+group.map(r=>'<label class="ggx-shopping-item '+(checked(data,r)?'ggx-checked':'')+'"><input type="checkbox" data-ggx-check="'+esc(r.key)+'" '+(checked(data,r)?'checked':'')+'><span>'+esc(r.label)+'</span><strong>'+quantity(r)+'</strong></label>').join('')+'</section>':''}).join('')+
-      '<section class="panel"><h3>Menús guardados</h3>'+[...new Set(shown.map(x=>x.d))].map(d=>'<h4 class="ggx-day-label">'+esc(dateLabel(d))+'</h4>'+shown.filter(x=>x.d===d).map(({i,e})=>'<div class="ggx-saved"><div><strong>'+esc(e.name)+'</strong><small>'+esc(e.title)+'</small></div><button type="button" class="ggx-change" data-act="ggRemove:'+d+':'+i+'" aria-label="Quitar '+esc(e.name)+' del '+esc(dateLabel(d))+'">Quitar</button></div>').join('')).join('')+'</section>'+B('Elegir más menús','home','secondary'))+'<small class="ggx-context">Tu lista se guarda en este dispositivo y está vinculada a tu plan actual.</small><small id="ggx-status" role="status" aria-live="polite">'+esc(message)+'</small>';
+      '<section class="panel"><h3>Menús guardados</h3>'+[...new Set(shown.map(x=>x.d))].map(d=>'<h4 class="ggx-day-label">'+esc(dateLabel(d))+'</h4>'+shown.filter(x=>x.d===d).map(({i,e})=>'<div class="ggx-saved"><div><strong>'+esc(e.name)+'</strong><small>'+esc(e.title)+'</small></div><button type="button" class="ggx-change" data-act="ggRemove:'+d+':'+i+'" aria-label="Quitar '+esc(e.name)+' del '+esc(dateLabel(d))+'">Quitar</button></div>').join('')).join('')+'</section>'+returnButton('Elegir más menús'))+'<small class="ggx-context">Tu lista se guarda en este dispositivo y está vinculada a tu plan actual.</small><small id="ggx-status" role="status" aria-live="polite">'+esc(message)+'</small>';
   }
   function setCheck(id,on){
     const data=read(),r=aggregate(filtered(data)).find(a=>a.key===id);if(!r)return;
@@ -187,7 +192,8 @@ const GG_PLANNER = (() => {
     if(k==='ggSwapPick'){chooseSwap(v);return true}
     if(['ggDateToggle','ggWeekPrev','ggWeekNext','ggSelectWeek','ggClearDates'].includes(k)){calendarAction(k,v);return true}
     if(k==='ggSaveMeal'){save();return true}
-    if(k==='ggShopping'){closeSwap();filter='all';screen='shopping';render();return true}
+    if(k==='ggShopping'){closeSwap();returnScreen=['menus','portions','builderSummary'].includes(screen)?screen:null;filter='all';screen='shopping';render();return true}
+    if(k==='ggReturnMeal'){screen=returnScreen||'home';returnScreen=null;render();return true}
     if(k==='ggRemove'){remove(v,w);return true}
     if(k==='ggCopyShopping'){await copyList();return true}
     if(k==='ggClearChecks'){clearChecks();return true}
@@ -198,5 +204,5 @@ const GG_PLANNER = (() => {
     if(e.target.matches('[data-ggx-check]')){setCheck(e.target.dataset.ggxCheck,e.target.checked);return true}
     return false;
   }
-  return {apply,title,rows,prep,reset,toolbar,homeTile,list,handle,change,allowed,aggregate,itemsForMeal,save,read,filtered};
+  return {apply,title,rows,prep,reset,toolbar,shortcut,planPanel,homeTile,list,handle,change,allowed,aggregate,itemsForMeal,save,read,filtered};
 })();
