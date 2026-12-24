@@ -27,3 +27,22 @@
 .ggx-shopping-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:11px 0}.ggx-shopping-actions .btn{font-size:13px;line-height:1.25;min-height:42px;margin:0;padding:8px}
 .ggx-shop-group h3{font-size:16px;margin-bottom:4px}.ggx-shopping-item{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:48px;padding:9px 0;border-bottom:1px solid #e4ebf5;color:#173762;font-size:14px;cursor:pointer}.ggx-shopping-item:last-child{border-bottom:0}.ggx-shopping-item input{width:20px;height:20px;accent-color:#0758b8;margin:0}.ggx-shopping-item strong{text-align:right;font-size:13px;max-width:105px}.ggx-checked span,.ggx-checked strong{text-decoration:line-through;opacity:.55}.ggx-day-label{margin:14px 0 4px;font-size:12px;color:#0758b8;text-transform:capitalize}.ggx-saved{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e5edf7}.ggx-saved div{min-width:0;overflow-wrap:anywhere}.ggx-saved small{display:block;font-size:12px}.ggx-empty{text-align:center;padding:23px 15px}.ggx-empty p{color:#526f8a;font-size:14px}
 @media(max-width:340px){.ggx-ingredient{grid-template-columns:29px minmax(0,1fr) minmax(60px,auto);gap:5px;padding:8px 5px}.ggx-food-icon{width:29px;height:29px}.ggx-food-right{font-size:12px}.ggx-change{padding:4px 6px;font-size:11px}.ggx-change svg{display:none}.ggx-dialog{padding:13px}.ggx-date-row{flex-wrap:wrap}}
+
+/* Calendario de consumo múltiple */
+.ggx-calendar-hint{display:block;font-size:13px;line-height:1.45;color:#526f8a;margin:6px 0 12px}
+.ggx-calendar{border:1px solid #d9e6f7;border-radius:14px;padding:10px;background:#f8fbff;margin:0 0 13px}
+.ggx-week-nav{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:6px;margin-bottom:8px;text-align:center;color:#173762}
+.ggx-week-nav strong{font-size:13px}
+.ggx-week-nav button{display:grid;place-items:center;height:40px;border:1px solid #d5e4f7;border-radius:10px;background:#fff;color:#0758b8;font-size:24px;line-height:1;padding:0}
+.ggx-week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.ggx-calendar-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:6px 0;border:1px solid #dce7f5;border-radius:9px;background:#fff;color:#173762;min-width:0}
+.ggx-calendar-day span{font-size:10px;line-height:1.1}.ggx-calendar-day b{font-size:15px;line-height:1.3}
+.ggx-calendar-day.ggx-calendar-selected{background:#0039a6;border-color:#0039a6;color:#fff;box-shadow:0 2px 5px #0039a61f}
+.ggx-calendar-day:disabled,.ggx-week-nav button:disabled,.ggx-calendar-actions button:disabled{opacity:.4;cursor:not-allowed}
+.ggx-calendar-actions{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:10px 0}
+.ggx-calendar-actions button{min-height:38px}
+.ggx-selection-summary{border-top:1px solid #dce7f5;padding:10px 0 0;color:#173762;overflow-wrap:anywhere}
+.ggx-selection-summary strong{font-size:13px;display:block}.ggx-selection-summary small{display:block;font-size:12px;color:#526f8a;margin-top:4px}
+.ggx-calendar button:focus-visible,.ggx-save button:focus-visible{outline:2px solid #0758b8;outline-offset:2px}
+.ggx-save .btn:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:350px){.ggx-calendar{padding:7px}.ggx-week-grid{gap:3px}.ggx-calendar-day span{font-size:9px}.ggx-calendar-day{min-height:55px}}

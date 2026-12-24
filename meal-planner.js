@@ -3,7 +3,7 @@
 const GG_PLANNER = (() => {
   const drafts = new Map();
   const EPS=1e-6;
-  let swap=null, date='', filter='all', message='', messageTimer;
+  let swap=null, dates=null, weekOffset=0, filter='all', message='', messageTimer;
   const today=()=>mealLogDay();
   const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'long'});
   const groupName=i=>p().diet==='vegan'&&i===4?'Proteínas vegetales':G[i];
@@ -73,7 +73,7 @@ const GG_PLANNER = (() => {
     Object.keys(values).length?drafts.set(key,values):drafts.delete(key);
     closeSwap();render();
   }
-  function reset(){drafts.clear();closeSwap();message=''}
+  function reset(){drafts.clear();closeSwap();dates=null;weekOffset=0;message='';clearTimeout(messageTimer)}
   function storageKey(){return 'ggMealShoppingV1:'+plan.patientId+':'+plan.id}
   function read(){
     try{const s=JSON.parse(localStorage.getItem(storageKey())||'{}');return {meals:s&&s.meals&&typeof s.meals==='object'&&!Array.isArray(s.meals)?s.meals:{},checked:s&&s.checked&&typeof s.checked==='object'&&!Array.isArray(s.checked)?s.checked:{}};}
@@ -83,11 +83,35 @@ const GG_PLANNER = (() => {
   const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(new Date(d+'T12:00:00'));
   function maxDate(){if(plan.noExpiry===true){let d=new Date();d.setDate(d.getDate()+90);return mealLogDay(d)}return mealLogDay(new Date(plan.issuedAt+planDuration(plan)*DAY-1));}
   function safeDate(d){return validDate(d)&&d>=today()&&d<=maxDate()}
-  function selectedDate(){if(!safeDate(date))date=today();return date}
+  function selectedDates(){
+    if(dates===null)dates=new Set(safeDate(today())?[today()]:[]);
+    for(const d of dates)if(!safeDate(d))dates.delete(d);
+    return [...dates].sort();
+  }
+  function weekDays(offset=weekOffset){
+    const start=new Date(today()+'T12:00:00');start.setDate(start.getDate()-(start.getDay()+6)%7+7*offset);
+    return Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return mealLogDay(d)});
+  }
+  const miniDate=d=>new Date(d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+  function calendarAction(k,d){
+    selectedDates();
+    if(k==='ggDateToggle'&&safeDate(d)){dates.has(d)?dates.delete(d):dates.add(d)}
+    else if(k==='ggWeekPrev'&&weekOffset>0)weekOffset--;
+    else if(k==='ggWeekNext'&&weekDays(weekOffset+1)[0]<=maxDate())weekOffset++;
+    else if(k==='ggSelectWeek'){
+      const available=weekDays().filter(safeDate),all=available.every(x=>dates.has(x));
+      for(const x of available)all?dates.delete(x):dates.add(x);
+    }else if(k==='ggClearDates')dates.clear();
+    else return;
+    message='';clearTimeout(messageTimer);render();
+  }
   function notice(t){message=t;clearTimeout(messageTimer);const el=document.getElementById('ggx-status');if(el)el.textContent=t;messageTimer=setTimeout(()=>{message='';const s=document.getElementById('ggx-status');if(s)s.textContent=''},3500)}
   function toolbar(){
-    const d=selectedDate(),saved=read().meals[d]?.[String(meal)];
-    return '<section class="panel ggx-save"><h3>Planifica tu menú</h3><div class="ggx-date-row"><label for="ggx-menu-date">Día de consumo</label><input type="date" id="ggx-menu-date" min="'+today()+'" max="'+maxDate()+'" value="'+d+'"></div>'+B(saved?'Actualizar menú en mi lista':'Agregar menú a mi lista','ggSaveMeal')+B('Ver mi lista de compras','ggShopping','secondary')+'<small id="ggx-status" role="status" aria-live="polite">'+esc(message)+'</small>'+(saved?'<small>Ya tienes un menú guardado para este tiempo de comida y fecha.</small>':'')+'</section>';
+    const chosen=selectedDates(),week=weekDays(),available=week.filter(safeDate),data=read();
+    const n=chosen.length,saved=chosen.filter(d=>data.meals[d]?.[String(meal)]).length;
+    const allWeek=available.length>0&&available.every(d=>dates.has(d));
+    const dow=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+    return '<section class="panel ggx-save"><h3>Planifica tu menú</h3><p class="ggx-calendar-hint">Elige todos los días que quieras consumir este menú.</p><div class="ggx-calendar"><div class="ggx-week-nav"><button type="button" data-act="ggWeekPrev" aria-label="Semana anterior" '+(weekOffset===0?'disabled':'')+'>‹</button><strong>'+esc(miniDate(week[0])+' – '+miniDate(week[6]))+'</strong><button type="button" data-act="ggWeekNext" aria-label="Semana siguiente" '+(weekDays(weekOffset+1)[0]>maxDate()?'disabled':'')+'>›</button></div><div class="ggx-week-grid">'+week.map((d,i)=>'<button type="button" class="ggx-calendar-day'+(dates.has(d)?' ggx-calendar-selected':'')+'" data-act="ggDateToggle:'+d+'" aria-label="'+esc(dateLabel(d))+'" aria-pressed="'+dates.has(d)+'" '+(!safeDate(d)?'disabled':'')+'><span>'+dow[i]+'</span><b>'+Number(d.slice(-2))+'</b></button>').join('')+'</div><div class="ggx-calendar-actions"><button type="button" class="ggx-change" data-act="ggSelectWeek" '+(!available.length?'disabled':'')+'>'+(allWeek?'Quitar semana':'Elegir semana')+'</button><button type="button" class="ggx-change" data-act="ggClearDates" '+(!n?'disabled':'')+'>Limpiar</button></div><div class="ggx-selection-summary" aria-live="polite"><strong>'+n+' '+(n===1?'día seleccionado':'días seleccionados')+'</strong>'+(n?'<small>'+esc(chosen.length<=7?chosen.map(miniDate).join(' · '):miniDate(chosen[0])+' – '+miniDate(chosen[n-1]))+'</small>':'')+'</div></div><button type="button" class="btn" data-act="ggSaveMeal" '+(!n?'disabled':'')+'>'+(n>1?'Guardar menú en '+n+' días':saved?'Actualizar menú en mi lista':'Agregar menú a mi lista')+'</button>'+B('Ver mi lista de compras','ggShopping','secondary')+'<small id="ggx-status" role="status" aria-live="polite">'+esc(message)+'</small>'+(saved?'<small class="ggx-calendar-hint">Se actualizará el menú del mismo tiempo de comida en '+saved+' '+(saved===1?'día ya guardado.':'días ya guardados.')+'</small>':'')+'</section>';
   }
   function itemsForMeal(){
     let items=[],names=[];
@@ -112,10 +136,13 @@ const GG_PLANNER = (() => {
     return {name:m().name,title:names.join(' + '),items,fixedSalad:m().fixedSalad===true};
   }
   function save(){
-    const d=selectedDate(),entry=itemsForMeal();
+    const chosen=selectedDates();
+    if(!chosen.length){notice('Elige al menos un día de consumo.');return}
+    const entry=itemsForMeal();
     if(!entry){notice('Completa todos los alimentos indicados antes de guardar.');return}
-    const data=read();data.meals[d]={...(data.meals[d]||{}),[String(meal)]:entry};
-    if(write(data)){notice('¡Menú guardado en tu lista de compras!');render()}
+    const data=read();
+    for(const d of chosen)data.meals[d]={...(data.meals[d]||{}),[String(meal)]:entry};
+    if(write(data)){notice(chosen.length===1?'¡Menú guardado en tu lista de compras!':'¡Menú guardado para '+chosen.length+' días! Cantidades sumadas en tu lista.');render()}
   }
   function entries(data){
     return Object.entries(data.meals).filter(([d,v])=>validDate(d)&&v&&typeof v==='object'&&!Array.isArray(v)).sort(([a],[b])=>a.localeCompare(b)).flatMap(([d,m])=>Object.entries(m).filter(([i,e])=>/^\d+$/.test(i)&&e&&typeof e.name==='string'&&typeof e.title==='string'&&Array.isArray(e.items)).sort(([a],[b])=>+a-+b).map(([i,e])=>({d,i,e})));
@@ -158,6 +185,7 @@ const GG_PLANNER = (() => {
     if(k==='ggSwap'){openSwap(v,Number(w));return true}
     if(k==='ggSwapClose'){closeSwap();return true}
     if(k==='ggSwapPick'){chooseSwap(v);return true}
+    if(['ggDateToggle','ggWeekPrev','ggWeekNext','ggSelectWeek','ggClearDates'].includes(k)){calendarAction(k,v);return true}
     if(k==='ggSaveMeal'){save();return true}
     if(k==='ggShopping'){closeSwap();filter='all';screen='shopping';render();return true}
     if(k==='ggRemove'){remove(v,w);return true}
@@ -166,7 +194,6 @@ const GG_PLANNER = (() => {
     return false;
   }
   function change(e){
-    if(e.target.id==='ggx-menu-date'&&safeDate(e.target.value)){date=e.target.value;render();return true}
     if(e.target.id==='ggx-shopping-date'){filter=e.target.value;render();return true}
     if(e.target.matches('[data-ggx-check]')){setCheck(e.target.dataset.ggxCheck,e.target.checked);return true}
     return false;
