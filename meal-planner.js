@@ -50,7 +50,7 @@ const GG_PLANNER = (() => {
       dlg.addEventListener('input',e=>{if(e.target.id==='ggx-swap-search')renderOptions(e.target.value)});
     }
     dlg.setAttribute('aria-label',type==='complement'?'Elegir alimento para completar la comida':'Intercambio de alimentos');
-    dlg.innerHTML='<div class="ggx-dialog-header"><div><small>'+(type==='complement'?'Completa tu comida':'Intercambio de alimentos')+'</small><h2>Elige '+esc(groupName(g).toLowerCase())+'</h2></div><button type="button" data-act="ggSwapClose" aria-label="Cerrar" class="ggx-close">×</button></div>'+(current&&F[current]?'<div class="ggx-current"><span>Actual</span><strong>'+esc(F[current].nombre)+'</strong><b>'+q(current,eq)+'</b></div>':'')+'<p class="ggx-context">La cantidad se ajusta automáticamente a los equivalentes de tu plan.</p><input id="ggx-swap-search" type="search" autocomplete="off" placeholder="Buscar alimento" aria-label="Buscar alimento"><div id="ggx-swap-options" class="ggx-options"></div>';
+    dlg.innerHTML='<div class="ggx-dialog-header"><div><small>'+(type==='complement'?'Completa tu comida':'Intercambio de alimentos')+'</small><h2>Elige '+esc(groupName(g).toLowerCase())+'</h2></div><button type="button" data-act="ggSwapClose" aria-label="Cerrar" class="ggx-close">×</button></div>'+(current&&F[current]?'<div class="ggx-current"><span>Actual</span><strong>'+esc(F[current].nombre)+'</strong><b>'+q(current,eq)+'</b></div>':'')+'<p class="ggx-context">La cantidad se ajusta automáticamente a los equivalentes de tu plan.'+(type==='daily'?' El cambio no modifica tu lista de compras.':'')+'</p><input id="ggx-swap-search" type="search" autocomplete="off" placeholder="Buscar alimento" aria-label="Buscar alimento"><div id="ggx-swap-options" class="ggx-options"></div>';
     renderOptions('');
     if(!dlg.open)dlg.showModal();
   }
@@ -210,7 +210,10 @@ const GG_PLANNER = (() => {
   function dailyFullDate(d){return new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
   function dailyMealIcon(name){const n=norm(name);return n.startsWith('des')?'sun':n.startsWith('col')?'apple':n.startsWith('cen')?'moon':'cloche'}
   function dailySupplement(i){const s=p().supp.filter(s=>Number(s.meal)===i);return s.length?'<div class="ggx-daily-supps"><strong>Suplementación</strong>'+s.map(x=>'<div class="line"><span>'+esc(x.name)+(x.notes?'<br><small>'+esc(x.notes)+'</small>':'')+'</span><strong>'+esc(x.dose)+'</strong></div>').join('')+'</div>':''}
-  // A saved menu is edited in place without rebuilding the patient's plan or other dates.
+  // Day-of substitutions are independent of the shopping plan and other dates.
+  function dailyEntry(e){
+    return e&&Array.isArray(e.dailyItems)?{...e,items:e.dailyItems,title:typeof e.dailyTitle==='string'?e.dailyTitle:e.title}:e;
+  }
   function dailyCanSwap(i,row){
     const x=p().meals[i];
     if(!x||!row?.id||!allowed(row.id,row.g)||!(x.eq[row.g]>EPS))return false;
@@ -220,12 +223,12 @@ const GG_PLANNER = (() => {
   }
   function dailySwapState(i,id,data=read()){
     if(screen!=='dailyMenu'||!safeDate(dailyDate)||!Number.isInteger(i))return null;
-    const d=dailyDate,e=data.meals[d]?.[String(i)];
+    const d=dailyDate,saved=data.meals[d]?.[String(i)],e=dailyEntry(saved);
     if(!e||!Array.isArray(e.items))return null;
     const row=aggregate([{e}]).find(r=>r.id===id);
     if(!dailyCanSwap(i,row))return null;
     return {type:'daily',d,i,g:row.g,current:id,baseId:null,eq:row.eq,
-      key:JSON.stringify([plan.patientId,plan.id,d,i,e])};
+      key:JSON.stringify([plan.patientId,plan.id,d,i,saved])};
   }
   function openDailySwap(i,id){
     const state=dailySwapState(i,id);
@@ -236,15 +239,16 @@ const GG_PLANNER = (() => {
     const {i,d,current,key,g}=swap,data=read(),state=dailySwapState(i,current,data);
     if(!state||state.key!==key||!optionKeys(state).includes(id)||!allowed(id,g)){closeSwap();return}
     if(id===current){closeSwap();return}
-    const e=data.meals[d][String(i)];
+    const saved=data.meals[d][String(i)],e=dailyEntry(saved);
     // If the same food appears in multiple ingredients, the displayed row is their sum.
     // Replace every occurrence with the same group and equivalent count, never other meals.
     const items=e.items.map(a=>a.id===current?{...a,id}:a);
     const fixed=p().meals[i].name==='Cena'&&R.some(r=>r.id==='cena-quesadilla-panela'&&r.mealIndex===i);
     const title=fixed||e.title.startsWith('Menú personalizado')||e.title==='Selección de porciones'?e.title:'Menú personalizado · '+e.title;
-    data.meals[d][String(i)]={...e,items,title};
+    // Keep the original items/title intact for aggregation, checks and shopping lists.
+    data.meals[d][String(i)]={...saved,dailyItems:items,dailyTitle:title};
     if(write(data)){
-      closeSwap();dailyOpenMeal=i;notice('Alimento cambiado. Tu lista de compras se actualizó.');render();
+      closeSwap();dailyOpenMeal=i;notice('Alimento cambiado en tu menú del día.');render();
     }else{closeSwap();dailyOpenMeal=i;render()}
   }
   function dailyFoodRow(r,i,canPlan){
@@ -257,8 +261,8 @@ const GG_PLANNER = (() => {
     const d=dailyDate,data=read(),saved=entries(data).filter(x=>x.d===d),allMeals=p().meals;
     const prev=nextDailyDate(d,-1),next=nextDailyDate(d,1),firstSaved=allMeals.findIndex((x,i)=>saved.some(e=>Number(e.i)===i));
     const cards=allMeals.map((x,i)=>{
-      const match=saved.find(e=>Number(e.i)===i),e=match?.e,hasFood=x.eq.some(n=>n>EPS),supp=dailySupplement(i),canPlan=hasFood&&safeDate(d);
-      const rows=e?aggregate([match]):[],sub=e?e.title:hasFood?'Sin menú planificado':supp?'Suplementación indicada':'Sin alimentos planificados';
+      const match=saved.find(e=>Number(e.i)===i),e=dailyEntry(match?.e),hasFood=x.eq.some(n=>n>EPS),supp=dailySupplement(i),canPlan=hasFood&&safeDate(d);
+      const rows=e?aggregate([{...match,e}]):[],sub=e?e.title:hasFood?'Sin menú planificado':supp?'Suplementación indicada':'Sin alimentos planificados';
       let body=e?(rows.length?'<div class="ggx-daily-foods">'+rows.map(r=>dailyFoodRow(r,i,canPlan)).join('')+'</div>':'<p class="muted">No hay alimentos disponibles de este menú guardado.</p>'):(hasFood?'<p class="muted">Todavía no has guardado un menú para este tiempo de comida.</p>':'');
       body+=supp;
       if(canPlan)body+=B(e?'Cambiar menú':'Elegir menú','ggDailyChoose:'+i,'secondary ggx-daily-choose');
