@@ -203,7 +203,7 @@ const GG_PLANNER = (() => {
   function shortcut(){return '<button type="button" class="ggx-shopping-shortcut" data-act="ggShopping"><span>'+ico('list',18)+' Mi lista de compras</span>'+ico('next',16)+'</button>'}
   function planPanel(){return itemsForMeal()?toolbar():''}
   function returnButton(label){return returnScreen?B('Volver a mi comida','ggReturnMeal','secondary'):B(label,'home','secondary')}
-  function homeTile(){return '<div class="ggx-recipe-nav ggx-home-plan-nav" role="group" aria-label="Organiza tu alimentación">'+B(ico('list',18)+' <span>Mi lista de compras</span>','ggShopping')+B(ico('calendar',18)+' <span>Mi menú de hoy</span>','ggDaily')+'</div>'}
+  function homeTile(){return '<div class="ggx-recipe-nav ggx-home-plan-nav" role="group" aria-label="Organiza tu alimentación">'+B(ico('calendar',18)+' <span>Mi menú de hoy</span>','ggDaily')+B(ico('list',18)+' <span>Mi lista de compras</span>','ggShopping')+'</div>'}
   function dailyMin(){const issued=mealLogDay(new Date(plan.issuedAt));return issued<today()?issued:today()}
   function dailyValid(d){return validDate(d)&&d>=dailyMin()&&d<=maxDate()}
   function nextDailyDate(d,offset){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+offset);return mealLogDay(x)}
