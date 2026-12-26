@@ -3,7 +3,7 @@
 const GG_PLANNER = (() => {
   const drafts = new Map();
   const EPS=1e-6;
-  let swap=null, dates=null, periodOffset=0, filter='all', message='', messageTimer, returnScreen=null;
+  let swap=null, dates=null, periodOffset=0, filter='all', message='', messageTimer, returnScreen=null, dailyDate=null;
   const today=()=>mealLogDay();
   const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'long'});
   const groupName=i=>p().diet==='vegan'&&i===4?'Proteínas vegetales':G[i];
@@ -108,7 +108,7 @@ const GG_PLANNER = (() => {
       return '<div class="ggx-ingredient"><span class="ggx-food-icon" aria-hidden="true" style="color:'+gc[g]+'">'+ico(gi[g],20)+'</span><div class="ggx-food-info"><strong>'+esc(selected?F[id].nombre:groupName(g))+'</strong><small>'+esc(selected?groupName(g):'Elige un alimento')+'</small>'+(selected?portionPrepHTML(id):'')+'</div><div class="ggx-food-right">'+(selected?'<b>'+q(id,eq)+'</b>':'')+'<button type="button" class="ggx-change" data-act="ggComplement:'+g+'" aria-label="'+esc((selected?'Cambiar ':'Elegir ')+groupName(g))+'">'+(selected?'Cambiar '+ico('refresh',14):'Elegir '+ico('down',14))+'</button></div></div>';
     }).join('')+'</div></section>';
   }
-  function reset(){drafts.clear();closeSwap();dates=null;periodOffset=0;returnScreen=null;message='';clearTimeout(messageTimer)}
+  function reset(){drafts.clear();closeSwap();dates=null;periodOffset=0;returnScreen=null;dailyDate=null;message='';clearTimeout(messageTimer)}
   function storageKey(){return 'ggMealShoppingV1:'+plan.patientId+':'+plan.id}
   function read(){
     try{const s=JSON.parse(localStorage.getItem(storageKey())||'{}');return {meals:s&&s.meals&&typeof s.meals==='object'&&!Array.isArray(s.meals)?s.meals:{},checked:s&&s.checked&&typeof s.checked==='object'&&!Array.isArray(s.checked)?s.checked:{}};}
@@ -201,7 +201,27 @@ const GG_PLANNER = (() => {
   function shortcut(){return '<button type="button" class="ggx-shopping-shortcut" data-act="ggShopping"><span>'+ico('list',18)+' Mi lista de compras</span>'+ico('next',16)+'</button>'}
   function planPanel(){return itemsForMeal()?toolbar():''}
   function returnButton(label){return returnScreen?B('Volver a mi comida','ggReturnMeal','secondary'):B(label,'home','secondary')}
-  function homeTile(){const n=shoppingCount();return '<button class="contact ggx-shopping-tile" data-act="ggShopping"><span class="symbol">'+ico('list',26)+'</span><span class="grow"><strong>Mi lista de compras</strong><br><small>'+(n?n+(n===1?' menú guardado':' menús guardados'):'Guarda tus menús y organiza tus compras.')+'</small></span>'+ico('next',18)+'</button>'}
+  function homeTile(){return '<div class="ggx-recipe-nav ggx-home-plan-nav" role="group" aria-label="Organiza tu alimentación">'+B(ico('list',18)+' <span>Mi lista de compras</span>','ggShopping')+B(ico('calendar',18)+' <span>Mi menú de hoy</span>','ggDaily')+'</div>'}
+  function dailyMin(){const issued=mealLogDay(new Date(plan.issuedAt));return issued<today()?issued:today()}
+  function dailyValid(d){return validDate(d)&&d>=dailyMin()&&d<=maxDate()}
+  function nextDailyDate(d,offset){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+offset);return mealLogDay(x)}
+  function dailyFullDate(d){return new Date(d+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+  function dailyMealIcon(name){const n=norm(name);return n.startsWith('des')?'sun':n.startsWith('col')?'apple':n.startsWith('cen')?'moon':'cloche'}
+  function dailySupplement(i){const s=p().supp.filter(s=>Number(s.meal)===i);return s.length?'<div class="ggx-daily-supps"><strong>Suplementación</strong>'+s.map(x=>'<div class="line"><span>'+esc(x.name)+(x.notes?'<br><small>'+esc(x.notes)+'</small>':'')+'</span><strong>'+esc(x.dose)+'</strong></div>').join('')+'</div>':''}
+  function dailyMenu(){
+    if(!dailyValid(dailyDate))dailyDate=today();
+    const d=dailyDate,data=read(),saved=entries(data).filter(x=>x.d===d),allMeals=p().meals;
+    const prev=nextDailyDate(d,-1),next=nextDailyDate(d,1),firstSaved=allMeals.findIndex((x,i)=>saved.some(e=>Number(e.i)===i));
+    const cards=allMeals.map((x,i)=>{
+      const match=saved.find(e=>Number(e.i)===i),e=match?.e,hasFood=x.eq.some(n=>n>EPS),supp=dailySupplement(i),canPlan=hasFood&&safeDate(d);
+      const rows=e?aggregate([match]):[],sub=e?e.title:hasFood?'Sin menú planificado':supp?'Suplementación indicada':'Sin alimentos planificados';
+      let body=e?(rows.length?'<div class="ggx-daily-foods">'+rows.map(r=>'<div class="line"><span>'+esc(r.label)+(r.id?portionPrepHTML(r.id):'')+'</span><strong>'+quantity(r)+'</strong></div>').join('')+'</div>':'<p class="muted">No hay alimentos disponibles de este menú guardado.</p>'):(hasFood?'<p class="muted">Todavía no has guardado un menú para este tiempo de comida.</p>':'');
+      body+=supp;
+      if(canPlan)body+=B(e?'Cambiar menú':'Elegir menú','ggDailyChoose:'+i,'secondary ggx-daily-choose');
+      return '<details class="panel ggx-daily-meal" '+(i===firstSaved?'open':'')+'><summary><span class="ggx-daily-icon">'+ico(dailyMealIcon(x.name),24)+'</span><span class="ggx-daily-title"><strong>'+esc(x.name)+'</strong><small>'+esc(sub)+'</small></span>'+ico('down',17)+'</summary><div class="ggx-daily-body">'+body+'</div></details>';
+    }).join('');
+    return '<section class="panel ggx-daily-date"><h2>'+ (d===today()?'Tu menú de hoy':'Tu menú del día')+'</h2><div class="ggx-daily-date-nav"><button type="button" data-act="ggDailyPrev" aria-label="Día anterior" '+(!dailyValid(prev)?'disabled':'')+'>'+ico('back',19)+'</button><strong>'+esc(dailyFullDate(d))+'</strong><button type="button" data-act="ggDailyNext" aria-label="Día siguiente" '+(!dailyValid(next)?'disabled':'')+'>'+ico('next',19)+'</button></div><div class="ggx-daily-date-picker"><label for="ggx-daily-date">Elegir fecha</label><input type="date" id="ggx-daily-date" value="'+esc(d)+'" min="'+esc(dailyMin())+'" max="'+esc(maxDate())+'">'+(d!==today()?'<button type="button" class="ggx-change" data-act="ggDailyToday">Hoy</button>':'')+'</div><small class="ggx-context">'+(saved.length?saved.length+(saved.length===1?' tiempo con menú guardado':' tiempos con menú guardado'):'Aún no tienes menús guardados para esta fecha.')+'</small></section>'+cards+dailySupp();
+  }
   function aggregate(all){
     const map=new Map();
     const add=(key,id,eq,extra)=>{const row=map.get(key);if(row)row.eq+=eq;else map.set(key,{key,id,eq,...extra})};
@@ -241,6 +261,9 @@ const GG_PLANNER = (() => {
     if(k==='ggSwapPick'){chooseSwap(v);return true}
     if(['ggDateToggle','ggWeekPrev','ggWeekNext','ggSelectWeek','ggSelectPeriod','ggClearDates'].includes(k)){calendarAction(k,v);return true}
     if(k==='ggSaveMeal'){save();return true}
+    if(k==='ggDaily'){closeSwap();dailyDate=today();screen='dailyMenu';render();return true}
+    if(['ggDailyPrev','ggDailyNext','ggDailyToday'].includes(k)){if(screen!=='dailyMenu')return true;const d=k==='ggDailyToday'?today():nextDailyDate(dailyDate,k==='ggDailyPrev'?-1:1);if(dailyValid(d)){dailyDate=d;render()}return true}
+    if(k==='ggDailyChoose'){const i=Number(v),d=dailyDate;if(screen==='dailyMenu'&&Number.isInteger(i)&&p().meals[i]?.eq.some(n=>n>EPS)&&safeDate(d)){favoriteMode=false;christmasMode=false;setMeal(i);dates=new Set([d]);periodOffset=Math.max(0,Math.floor((Date.parse(d)-Date.parse(today()))/(86400000*PERIOD_DAYS)));screen='menus';render()}return true}
     if(k==='ggShopping'){closeSwap();returnScreen=['menus','portions','builderSummary'].includes(screen)?screen:null;filter='all';screen='shopping';render();return true}
     if(k==='ggReturnMeal'){screen=returnScreen||'home';returnScreen=null;render();return true}
     if(k==='ggRemove'){remove(v,w);return true}
@@ -249,9 +272,10 @@ const GG_PLANNER = (() => {
     return false;
   }
   function change(e){
+    if(e.target.id==='ggx-daily-date'){if(screen==='dailyMenu'&&dailyValid(e.target.value)){dailyDate=e.target.value;render()}return true}
     if(e.target.id==='ggx-shopping-date'){filter=e.target.value;render();return true}
     if(e.target.matches('[data-ggx-check]')){setCheck(e.target.dataset.ggxCheck,e.target.checked);return true}
     return false;
   }
-  return {apply,title,rows,prep,reset,toolbar,shortcut,planPanel,homeTile,list,handle,change,allowed,aggregate,itemsForMeal,save,read,filtered,complementRows};
+  return {apply,title,rows,prep,reset,toolbar,shortcut,planPanel,homeTile,dailyMenu,list,handle,change,allowed,aggregate,itemsForMeal,save,read,filtered,complementRows};
 })();

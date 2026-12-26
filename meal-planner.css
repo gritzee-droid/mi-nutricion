@@ -71,3 +71,36 @@
 
 /* Botón de preparación compacto y centrado */
 .btn.subtle.ggx-prep-toggle{display:flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;min-height:40px;margin:10px auto 0;padding:6px 12px;font-size:13px;line-height:1.25;font-weight:650;border-radius:9px}
+
+/* Accesos del inicio y menú por fecha */
+.ggx-home-plan-nav{margin:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ggx-home-plan-nav .btn{font-size:14px;line-height:1.2;min-height:48px;padding:8px 6px;white-space:normal;overflow-wrap:normal;gap:6px}
+.ggx-home-plan-nav .btn span{min-width:0}
+.ggx-home-plan-nav .btn svg{width:18px;height:18px;flex:none}
+.ggx-daily-date h2{margin:0 0 12px}
+.ggx-daily-date-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;text-align:center}
+.ggx-daily-date-nav strong{font-size:16px;line-height:1.3;text-transform:capitalize}
+.ggx-daily-date-nav button{width:44px;height:44px;display:grid;place-items:center;color:#0758b8;background:#f4f8fd;border:1px solid #c5d9f4;border-radius:10px;padding:0}
+.ggx-daily-date-nav button:disabled{opacity:.4}
+.ggx-daily-date-picker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.ggx-daily-date-picker label{font-size:13px;line-height:1.3;margin:0}
+.ggx-daily-date-picker input{min-width:0;flex:1;width:auto;font-size:15px;padding:8px;min-height:40px;border-color:#c4d6ef}
+.ggx-daily-date .ggx-context{margin:9px 0 0}
+.ggx-daily-meal{padding:0;overflow:hidden}
+.ggx-daily-meal summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:66px;padding:13px;cursor:pointer}
+.ggx-daily-meal summary::-webkit-details-marker{display:none}
+.ggx-daily-meal summary>svg{flex:none;transition:transform .15s}
+.ggx-daily-meal[open] summary>svg{transform:rotate(180deg)}
+.ggx-daily-icon{width:39px;height:39px;flex:none;display:grid;place-items:center;background:#eaf3ff;color:#0758b8;border-radius:12px}
+.ggx-daily-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.ggx-daily-title strong{display:block;font-size:16px;line-height:1.3}
+.ggx-daily-title small{display:block;font-size:13px;line-height:1.35;margin-top:4px;color:#526f8a}
+.ggx-daily-body{padding:0 13px 13px;border-top:1px solid #dce7f5}
+.ggx-daily-body .muted{margin:12px 0}
+.ggx-daily-foods .line{gap:8px}
+.ggx-daily-foods .line>span{min-width:0;overflow-wrap:anywhere}
+.ggx-daily-foods .line>strong{flex:none;max-width:46%;white-space:normal}
+.ggx-daily-supps{margin:12px 0 0;padding:11px;background:#edf5ff;border-radius:11px}
+.ggx-daily-supps>strong{color:#15447e}
+.ggx-daily-choose{min-height:44px;font-size:14px;margin-top:12px}
+@media(max-width:350px){.ggx-home-plan-nav{gap:6px}.ggx-home-plan-nav .btn{font-size:13px;min-height:48px;padding:7px 4px;gap:4px}.ggx-home-plan-nav .btn svg{width:16px;height:16px}.ggx-daily-date-nav strong{font-size:14px}.ggx-daily-meal summary{padding:11px;gap:8px}}
