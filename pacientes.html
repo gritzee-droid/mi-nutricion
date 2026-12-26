@@ -462,7 +462,10 @@ function mealNoteState(day){
  const s=monthDayStats(day,monthRecords(),mealLogDay());
  if(!s)return null;
  const existing=mealNoteForDay(mealNoteRead(),day);
- return {patientId:plan.patientId,day,existing,maxLength:Math.max(8000,existing?.text.length||0)};
+ // Suggest meal labels only, never a cause or a claim that the meal was not eaten.
+ const headings=[...new Set(s.names.filter((_,i)=>!s.checks[i]).map(n=>String(n).split(/\s*·\s*/)[0].trim()).filter(Boolean))].map(n=>n+':');
+ const prefill=headings.map(n=>n+' ').join('\n');
+ return {patientId:plan.patientId,day,existing,headings,prefill,maxLength:Math.max(8000,existing?.text.length||0,prefill.length)};
 }
 function mealNoteLabel(day){return new Date(day+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}
 function mealNoteOpen(day){
@@ -478,8 +481,10 @@ function mealNoteOpen(day){
   '<label for="ggMealNoteText">¿Qué pasó con tus comidas ese día?</label><textarea id="ggMealNoteText" rows="6" maxlength="'+state.maxLength+'" autocomplete="off" placeholder="Escribe con tus propias palabras…"></textarea>'+
   '<p class="gg-note-private">Tu nota es opcional. Se guarda únicamente en este dispositivo; no se envía a la nutrióloga.</p><p id="ggMealNoteError" role="alert"></p>'+
   '<button type="button" class="btn" data-act="mealNoteSave">Guardar nota</button>'+(state.existing?'<button type="button" class="btn secondary" data-act="mealNoteDelete">Eliminar nota</button>':'');
- document.getElementById('ggMealNoteText').value=state.existing?.text||'';
+ const field=document.getElementById('ggMealNoteText');
+ field.value=state.existing?.text??state.prefill;
  if(!dlg.open)dlg.showModal();
+ if(!state.existing&&state.headings.length){const pos=state.headings[0].length+1;field.focus({preventScroll:true});field.setSelectionRange?.(pos,pos)}
 }
 function mealNoteClose(){
  const dlg=document.getElementById('ggMealNoteDialog');if(dlg?.open)dlg.close();mealNoteEditing=null;
@@ -489,7 +494,12 @@ function mealNoteStore(remove=false){
  const {patientId,day}=mealNoteEditing,state=mealNoteState(day);
  if(!state||state.patientId!==patientId){mealNoteClose();return}
  const err=document.getElementById('ggMealNoteError'),field=document.getElementById('ggMealNoteText'),text=field?.value?.trim()||'';
- if(!remove&&(!text||text.length>state.maxLength)){if(err)err.textContent='Escribe una nota de hasta '+state.maxLength+' caracteres.';field?.focus();return}
+ if(!remove){
+  const headings=new Set([...mealNoteEditing.headings,...state.headings]);
+  const hasExplanation=text.split(/\r?\n/).some(line=>line.trim()&&!headings.has(line.trim()));
+  if(!hasExplanation){if(err)err.textContent='Escribe tu explicación antes de guardar.';field?.focus();return}
+  if(text.length>state.maxLength){if(err)err.textContent='Escribe una nota de hasta '+state.maxLength+' caracteres.';field?.focus();return}
+ }
  const notes=mealNoteRead();
  if(remove)delete notes[day];else notes[day]={text};
  try{localStorage.setItem(GG_MEAL_NOTES+patientId,JSON.stringify(notes))}
