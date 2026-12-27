@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Lira · Grecia en movimiento",
+  "short_name": "Lira",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff7f4",
+  "theme_color": "#fbe5df",
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
