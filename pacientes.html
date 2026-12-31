@@ -664,14 +664,14 @@ function mealWeekPanel(w){
 
 function mealNoteFloatingButton(day){
  const saved=!!mealNoteForDay(mealNoteRead(),day);
- return '<button type="button" id="ggNoteFloat" class="gg-note-float'+(saved?' is-saved':'')+'" data-act="mealNoteToday" aria-label="'+(saved?'Editar mi nota de hoy, guardada':'Escribir mi nota de hoy')+'" title="Mi nota de hoy"><span class="gg-note-float-icon"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M8 8h5M8 12h3M8 16h8"/><path d="m15 11 5.1-5.1a1.55 1.55 0 0 0-2.2-2.2L12.8 8.8l-.7 3.1 2.9-.9z"/></svg><span class="gg-note-float-status" aria-hidden="true">'+(saved?'✓':'')+'</span></span><span class="gg-note-float-label">'+(saved?'Tu nota de hoy está guardada':'Registra tu nota de hoy')+'</span><span class="gg-note-saved-content" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Nota</span></span></button>';
+ return '<button type="button" id="ggNoteFloat" class="gg-note-float'+(saved?' is-saved':'')+'" data-act="mealNoteToday" aria-label="'+(saved?'Editar mi nota de hoy, guardada':'Escribir mi nota de hoy')+'" title="Mi nota de hoy"><span class="gg-note-float-icon"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M8 8h5M8 12h3M8 16h8"/><path d="m15 11 5.1-5.1a1.55 1.55 0 0 0-2.2-2.2L12.8 8.8l-.7 3.1 2.9-.9z"/></svg><span class="gg-note-float-status" aria-hidden="true">'+(saved?'✓':'')+'</span></span><span class="gg-note-float-label">'+(saved?'Tu nota de hoy está guardada':'Nota')+'</span><span class="gg-note-saved-content" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Nota</span></span></button>';
 }
 function mealNoteFloatingRefresh(day){
  const el=document.getElementById('ggNoteFloat');if(!el||!plan)return;
  const saved=!!mealNoteForDay(mealNoteRead(),day);
  el.classList.toggle('is-saved',saved);el.setAttribute('aria-label',saved?'Editar mi nota de hoy, guardada':'Escribir mi nota de hoy');
  const dot=el.querySelector('.gg-note-float-status');if(dot)dot.textContent=saved?'✓':'';
- const label=el.querySelector('.gg-note-float-label');if(label)label.textContent=saved?'Tu nota de hoy está guardada':'Registra tu nota de hoy';
+ const label=el.querySelector('.gg-note-float-label');if(label)label.textContent=saved?'Tu nota de hoy está guardada':'Nota';
 }
 
 function ggDockAttach(){
@@ -1303,7 +1303,7 @@ header.subheader+main .tabs button{font-size:11px;line-height:1.18;padding:5px 3
 
 
 /* Transparent floating controls. The scrollable content continues behind them; bottom padding lets all controls scroll fully into view. */
-:root{--gg-dock-height:calc(70px + env(safe-area-inset-bottom,0px))}
+:root{--gg-dock-height:calc(78px + env(safe-area-inset-bottom,0px))}
 #ggActionDock[hidden]{display:none!important}
 .gg-wa-dock-label{display:none}
 body.gg-dock-active{height:100dvh;min-height:0;overflow:hidden}
@@ -1311,25 +1311,25 @@ body.gg-dock-active #app{height:100dvh;min-height:0;max-height:100dvh;overflow-x
 body.gg-dock-active #app::-webkit-scrollbar{display:none}
 body.gg-dock-active #app>main{flex:1 0 auto}
 body.gg-dock-active #app>header,body.gg-dock-active #app>.footer,body.gg-dock-active #app>.demo,body.gg-dock-active #app>#installPanel{flex-shrink:0}
-#ggActionDock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:40;width:min(480px,100%);height:var(--gg-dock-height);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 12px calc(12px + env(safe-area-inset-bottom,0px));background:transparent;border:0;box-shadow:none;pointer-events:none;isolation:isolate}
-#ggNoteSlot{min-width:0;width:auto;flex:1 1 0;display:flex;justify-content:flex-start;pointer-events:none}
-#ggActionDock #ggNoteFloat{position:relative;right:auto;bottom:auto;width:100%;max-width:100%;height:48px;min-width:0;min-height:48px;border:0;border-radius:999px;pointer-events:auto;background:linear-gradient(180deg,#2a83d9 0%,#1769bc 44%,#0b4b98 100%);display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;box-shadow:0 3px 9px #0d4b9738;padding:4px 16px;text-align:center;color:#fff;text-shadow:0 1px 1px #06366b40;font-size:13px;line-height:1.2}
-#ggActionDock #ggNoteFloat .gg-note-float-icon{position:static;width:24px;height:32px;flex:0 0 24px;box-sizing:border-box;display:grid;place-items:center;border:0;background:transparent;color:white;box-shadow:none}
-#ggActionDock #ggNoteFloat svg{width:23px;height:23px}
-#ggActionDock #ggNoteFloat .gg-note-float-label{min-width:0;width:auto;flex:0 1 auto;font-size:13.5px;line-height:1.22;margin:0;font-weight:700;overflow-wrap:normal;text-align:center}
-#ggActionDock #ggNoteFloat .gg-note-float-status{display:grid;top:-2px;right:5px;width:13px;height:13px;border:2px solid #fff;box-sizing:border-box;background:#ffc34d;text-shadow:none}
+#ggActionDock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:40;width:min(480px,100%);height:var(--gg-dock-height);box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:6px 14px calc(16px + env(safe-area-inset-bottom,0px));background:transparent;border:0;box-shadow:none;pointer-events:none;isolation:isolate}
+#ggNoteSlot{min-width:0;width:54px;flex:0 0 54px;display:flex;justify-content:flex-end;pointer-events:none}
+#ggActionDock #ggNoteFloat{position:relative;right:auto;bottom:auto;width:54px;max-width:54px;height:54px;min-width:54px;min-height:54px;border:1px solid #126dcc;border-radius:50%;pointer-events:auto;background:linear-gradient(145deg,#2b83d8,#0758b8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 5px 15px #063e853c;padding:3px 0;text-align:center;color:#fff;text-shadow:none;font:650 10px/1.1 system-ui,-apple-system,sans-serif}
+#ggActionDock #ggNoteFloat .gg-note-float-icon{position:static;width:29px;height:29px;flex:0 0 29px;box-sizing:border-box;display:grid;place-items:center;border:0;background:transparent;color:white;box-shadow:none}
+#ggActionDock #ggNoteFloat svg{width:26px;height:26px}
+#ggActionDock #ggNoteFloat .gg-note-float-label{min-width:0;width:auto;flex:0 0 auto;font-size:10px;line-height:1.1;margin:0;font-weight:650;text-align:center}
+#ggActionDock #ggNoteFloat .gg-note-float-status{display:grid;top:0;right:0;width:13px;height:13px;border:2px solid #fff;box-sizing:border-box;background:#ffc34d;text-shadow:none}
 #ggNoteFloat .gg-note-saved-content{display:none}
-#ggActionDock #ggNoteFloat.is-saved{width:52px;min-width:52px;max-width:52px;height:52px;min-height:52px;border-radius:50%;padding:3px 0;gap:0}
+#ggActionDock #ggNoteFloat.is-saved{width:54px;min-width:54px;max-width:54px;height:54px;min-height:54px;border-radius:50%;padding:3px 0;gap:0}
 #ggActionDock #ggNoteFloat.is-saved .gg-note-float-icon,#ggActionDock #ggNoteFloat.is-saved .gg-note-float-label{display:none}
 #ggActionDock #ggNoteFloat.is-saved .gg-note-saved-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:650 10px/1.1 system-ui,-apple-system,sans-serif}
 #ggActionDock #ggNoteFloat.is-saved .gg-note-saved-content svg{width:27px;height:27px}
-#ggActionDock #ggWaWidget{position:static;right:auto;bottom:auto;z-index:auto;display:block;width:52px;min-width:52px;height:52px;flex:0 0 52px;pointer-events:auto}
-#ggActionDock #ggWaToggle{width:52px;height:52px;min-height:52px;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 9px #075e5433;color:#fff;background:#25c865}
-#ggActionDock #ggWaToggle svg{width:30px;height:30px}
+#ggActionDock #ggWaWidget{position:static;right:auto;bottom:auto;z-index:auto;display:block;width:56px;min-width:56px;height:56px;flex:0 0 56px;pointer-events:auto}
+#ggActionDock #ggWaToggle{width:56px;height:56px;min-height:56px;border-radius:50%;display:grid;place-items:center;box-shadow:0 5px 16px #075e5440;color:#fff;background:#25d366}
+#ggActionDock #ggWaToggle svg{width:31px;height:31px}
 #ggActionDock .gg-wa-dock-label{display:none}
 #ggActionDock #ggWaDot{top:0;right:0}
 #ggActionDock #ggWaPanel{position:absolute;right:12px;bottom:calc(100% + 8px);width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - var(--gg-dock-height) - 16px)}
 body.gg-dock-active #mealScrollCue{bottom:calc(var(--gg-dock-height) + 9px)}
-@media(max-width:320px){#ggActionDock{gap:8px;padding-left:8px;padding-right:8px}#ggActionDock #ggNoteFloat:not(.is-saved){padding:4px 12px;gap:6px}#ggActionDock #ggNoteFloat .gg-note-float-label{font-size:12.5px}}
+@media(max-width:320px){#ggActionDock{gap:8px;padding-left:10px;padding-right:10px}}
 
 </style></body></html>

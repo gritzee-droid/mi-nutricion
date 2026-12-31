@@ -1,4 +1,4 @@
-const CACHE='nutricion-demo-v57';
+const CACHE='nutricion-demo-v58';
 const ASSETS=['/','/index.html','/pacientes.html','/trofeo-demo.html','/gg-celebration.js','/gg-celebration.js?v=1','/gg-celebration.css','/gg-celebration.css?v=1','/meal-planner.js','/meal-planner.js?v=8','/meal-planner.css','/meal-planner.css?v=8','/privacidad.html','/manifest-pacientes.json','/manifest.json','/icon-192.png','/icon-512.png','/logo.svg','/logo.svg?v=7','/icon-192-v7.png','/icon-512-v7.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('nutricion-demo-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
