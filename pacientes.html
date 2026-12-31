@@ -444,6 +444,25 @@ function monthData(offset=0,now=new Date()){
 
 // One reflection per tracked date, independent of checkmarks and shopping plans.
 const GG_MEAL_NOTES='gg.meal-notes.v1:';
+const GG_NOTE_EMOTIONS=[
+ {id:'alegria',emoji:'😊',label:'Alegría'},
+ {id:'calma',emoji:'😌',label:'En calma'},
+ {id:'ansiedad',emoji:'😟',label:'Ansiedad'},
+ {id:'cansancio',emoji:'😴',label:'Cansancio'},
+ {id:'aburrimiento',emoji:'😐',label:'Aburrimiento'},
+ {id:'estres',emoji:'😣',label:'Estrés'},
+ {id:'tristeza',emoji:'😢',label:'Tristeza'}
+];
+function mealNoteEmotionIds(value){return GG_NOTE_EMOTIONS.filter(e=>Array.isArray(value)&&value.includes(e.id)).map(e=>e.id)}
+function mealNoteEmotionTags(value){
+ const ids=mealNoteEmotionIds(value);
+ return ids.length?'<div class="gg-note-tags">'+GG_NOTE_EMOTIONS.filter(e=>ids.includes(e.id)).map(e=>'<span class="gg-note-tag"><span aria-hidden="true">'+e.emoji+'</span> '+e.label+'</span>').join('')+'</div>':'';
+}
+function mealNoteEmotionPicker(value){
+ const ids=mealNoteEmotionIds(value);
+ return '<fieldset class="gg-note-emotions"><legend>¿Cómo te sentiste ese día?</legend><small>Puedes elegir varias emociones.</small><div class="gg-note-emotion-grid">'+GG_NOTE_EMOTIONS.map(e=>'<label class="gg-note-emotion"><input type="checkbox" name="ggNoteEmotion" value="'+e.id+'" '+(ids.includes(e.id)?'checked':'')+'><span class="gg-note-emotion-pill"><span class="gg-note-face" aria-hidden="true">'+e.emoji+'</span><span>'+e.label+'</span></span></label>').join('')+'</div></fieldset>';
+}
+function mealNoteContent(note){return note?mealNoteEmotionTags(note.emotions)+(note.text?'<p class="gg-note-excerpt">'+esc(note.text)+'</p>':''):''}
 let mealNoteEditing=null;
 function mealNoteRead(){
  try{const x=JSON.parse(localStorage.getItem(GG_MEAL_NOTES+plan.patientId)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(e){return {}}
@@ -453,9 +472,10 @@ function mealNoteForDay(notes,day){
  // Legacy meal-specific notes stay readable and become one daily reflection without losing text.
  if(Array.isArray(value)){
   const legacy=value.filter(n=>n&&typeof n.name==='string'&&typeof n.text==='string'&&n.text.trim()).sort((a,b)=>(a.i??0)-(b.i??0));
-  return legacy.length?{text:legacy.map(n=>n.name+': '+n.text).join('\n\n')}:null;
+  return legacy.length?{text:legacy.map(n=>n.name+': '+n.text).join('\n\n'),emotions:[]}:null;
  }
- return value&&typeof value.text==='string'&&value.text.trim()?{text:value.text}:null;
+ const text=value&&typeof value.text==='string'?value.text:'',emotions=mealNoteEmotionIds(value?.emotions);
+ return text.trim()||emotions.length?{text,emotions}:null;
 }
 function mealNoteState(day){
  if(!plan||!/^\d{4}-\d{2}-\d{2}$/.test(day))return null;
@@ -478,13 +498,14 @@ function mealNoteOpen(day){
  }
  dlg.setAttribute('aria-labelledby','ggMealNoteTitle');
  dlg.innerHTML='<div class="gg-note-dialog-head"><div><h2 id="ggMealNoteTitle">Mi nota del día</h2><small>'+esc(mealNoteLabel(day))+'</small></div><button type="button" class="gg-note-close" data-act="mealNoteClose" aria-label="Cerrar">×</button></div>'+
-  '<label for="ggMealNoteText">¿Qué pasó con tus comidas ese día?</label><textarea id="ggMealNoteText" rows="6" maxlength="'+state.maxLength+'" autocomplete="off" placeholder="Escribe con tus propias palabras…"></textarea>'+
+  mealNoteEmotionPicker(state.existing?.emotions)+
+  '<label for="ggMealNoteText">¿Qué influyó en tu alimentación ese día?</label><textarea id="ggMealNoteText" rows="5" maxlength="'+state.maxLength+'" autocomplete="off" placeholder="Escribe lo que observaste, lo que te ayudó o las dificultades que experimentaste…"></textarea>'+
   '<p class="gg-note-private">Tu nota es opcional. Se guarda únicamente en este dispositivo; no se envía a la nutrióloga.</p><p id="ggMealNoteError" role="alert"></p>'+
   '<button type="button" class="btn" data-act="mealNoteSave">Guardar nota</button>'+(state.existing?'<button type="button" class="btn secondary" data-act="mealNoteDelete">Eliminar nota</button>':'');
  const field=document.getElementById('ggMealNoteText');
- field.value=state.existing?.text??state.prefill;
+ field.value=state.existing?.text||state.prefill;
  if(!dlg.open)dlg.showModal();
- if(!state.existing&&state.headings.length){const pos=state.headings[0].length+1;field.focus({preventScroll:true});field.setSelectionRange?.(pos,pos)}
+
 }
 function mealNoteClose(){
  const dlg=document.getElementById('ggMealNoteDialog');if(dlg?.open)dlg.close();mealNoteEditing=null;
@@ -494,27 +515,29 @@ function mealNoteStore(remove=false){
  const {patientId,day}=mealNoteEditing,state=mealNoteState(day);
  if(!state||state.patientId!==patientId){mealNoteClose();return}
  const err=document.getElementById('ggMealNoteError'),field=document.getElementById('ggMealNoteText'),text=field?.value?.trim()||'';
+ const emotions=mealNoteEmotionIds([...document.querySelectorAll('#ggMealNoteDialog [name="ggNoteEmotion"]:checked')].map(el=>el.value));
+ let hasExplanation=false;
  if(!remove){
   const headings=new Set([...mealNoteEditing.headings,...state.headings]);
-  const hasExplanation=text.split(/\r?\n/).some(line=>line.trim()&&!headings.has(line.trim()));
-  if(!hasExplanation){if(err)err.textContent='Escribe tu explicación antes de guardar.';field?.focus();return}
+  hasExplanation=text.split(/\r?\n/).some(line=>line.trim()&&!headings.has(line.trim()));
+  if(!hasExplanation&&!emotions.length){if(err)err.textContent='Selecciona una emoción o escribe una reflexión antes de guardar.';return}
   if(text.length>state.maxLength){if(err)err.textContent='Escribe una nota de hasta '+state.maxLength+' caracteres.';field?.focus();return}
  }
  const notes=mealNoteRead();
- if(remove)delete notes[day];else notes[day]={text};
+ if(remove)delete notes[day];else notes[day]={text:hasExplanation?text:'',emotions};
  try{localStorage.setItem(GG_MEAL_NOTES+patientId,JSON.stringify(notes))}
  catch(e){if(err)err.textContent='No se pudo guardar. Revisa el espacio de almacenamiento del dispositivo.';return}
  mealNoteClose();mealLogRefresh();
 }
 function mealNoteDayPanel(day,notes){
  const note=mealNoteForDay(notes,day);
- return '<div class="gg-note-meal">'+(note?'<strong>Mi nota del día</strong><p class="gg-note-excerpt">'+esc(note.text)+'</p>':'')+
+ return '<div class="gg-note-meal">'+(note?'<strong>Mi nota del día</strong>'+mealNoteContent(note):'')+
   '<button type="button" class="gg-note-action" data-act="mealNoteOpen:'+day+'" aria-label="'+(note?'Editar nota del día':'Escribir nota del día')+'">'+ico('message',15)+' '+(note?'Editar nota del día':'Escribir nota del día')+'</button></div>';
 }
 function mealNoteMonthPanel(m,notes){
  const prefix=mealLogDay(m.first).slice(0,7),days=Object.keys(notes).filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&day.startsWith(prefix+'-')&&day<=m.today&&mealNoteForDay(notes,day)).sort().reverse();
  if(!days.length)return '';
- return '<details class="gg-notes-month"><summary>'+ico('message',17)+'<span>Ver notas del mes ('+days.length+')</span>'+ico('down',15)+'</summary><div class="gg-notes-list">'+days.map(day=>'<div class="gg-note-date"><strong>'+esc(mealNoteLabel(day))+'</strong><div class="gg-note-history-item"><p>'+esc(mealNoteForDay(notes,day).text)+'</p></div></div>').join('')+'</div></details>';
+ return '<details class="gg-notes-month"><summary>'+ico('message',17)+'<span>Ver notas del mes ('+days.length+')</span>'+ico('down',15)+'</summary><div class="gg-notes-list">'+days.map(day=>'<div class="gg-note-date"><strong>'+esc(mealNoteLabel(day))+'</strong><div class="gg-note-history-item">'+mealNoteContent(mealNoteForDay(notes,day))+'</div></div>').join('')+'</div></details>';
 }
 
 function monthPanel(){
@@ -530,10 +553,14 @@ function monthPanel(){
  return '<section class="gg-month-panel"><div class="gg-month-nav"><button type="button" data-act="mealMonthPrev" aria-label="Mes anterior" '+(prevEnd<earliest?'disabled':'')+'>‹</button><strong>'+esc(month)+'</strong><button type="button" data-act="mealMonthNext" aria-label="Mes siguiente" '+(mealMonthOffset>=0?'disabled':'')+'>›</button></div><div class="gg-month-stats"><div><b>'+(pct===null?'—':pct+'%')+'</b><small>Comidas registradas</small></div><div><b>'+m.completed+'/'+m.expected+'</b><small>Registradas / previstas</small></div><div><b>'+m.full+'/'+m.tracked+'</b><small>Días completos</small></div></div>'+cells+'<div class="gg-month-legend"><span><i class="full"></i>Completo</span><span><i class="partial"></i>Parcial</span><span><i class="empty"></i>Sin registro</span></div>'+(m.items.some(it=>mealNoteForDay(notes,it.day))?'<span class="gg-note-legend"><i class="gg-note-dot" aria-hidden="true"></i> Tiene nota</span>':'')+'<p class="gg-note-hint">Toca una fecha para escribir o consultar tu nota del día.</p>'+details+mealNoteMonthPanel(m,notes)+'<small class="gg-month-note">Solo se cuentan los días de seguimiento del plan hasta hoy. El día actual se actualiza con cada registro. Una comida sin marcar no significa que no se haya realizado. Historial guardado en este dispositivo.</small></section>';
 }
 
+function mealNoteTodayButton(day){
+ const note=mealNoteForDay(mealNoteRead(),day);
+ return '<button type="button" class="gg-note-today" data-act="mealNoteOpen:'+day+'">'+ico('message',17)+'<span>Mi nota de hoy</span>'+(note?'<small>Guardada</small>':'')+ico('next',15)+'</button>';
+}
 function mealLogSummary(){
  const log=mealLogRead(),day=mealLogDay(),n=mealLogCount(log,day),total=p().meals.length;
  mealLogRenderedDay=day;monthRegister();
- return '<div class="gg-meal-log" id="ggMealLog"><button type="button" class="gg-log-toggle" data-act="mealLogTogglePanel" aria-expanded="'+mealLogExpanded+'" aria-controls="ggMealLogBody"><span>Mi seguimiento de hoy</span>'+ico('down',16)+'</button><div id="ggMealLogBody" '+(mealLogExpanded?'':'hidden')+'>'+ (mealLogExpanded?'<div class="gg-log-body"><div class="row between"><span>Comidas registradas</span><span class="gg-log-count">'+n+' de '+total+'</span></div><div class="gg-log-progress" role="progressbar" aria-label="Comidas realizadas" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+n+'"><span style="width:'+(total?100*n/total:0)+'%"></span></div><button type="button" class="gg-log-link" data-act="mealLogHistory" aria-expanded="'+mealLogHistoryOpen+'">'+(mealLogHistoryOpen?'Ocultar registro':'Ver últimos 7 días')+' '+ico('down',14)+'</button>'+mealLogHistory(log)+'<button type="button" class="gg-month-link" data-act="mealMonthToggle" aria-expanded="'+mealMonthOpen+'">'+ico('calendar',18)+'<span>'+(mealMonthOpen?'Ocultar mi progreso mensual':'Mi progreso mensual')+'</span>'+ico('down',15)+'</button>'+monthPanel()+'</div>':'')+'</div>'+'</div>';
+ return '<div class="gg-meal-log" id="ggMealLog"><button type="button" class="gg-log-toggle" data-act="mealLogTogglePanel" aria-expanded="'+mealLogExpanded+'" aria-controls="ggMealLogBody"><span>Mi seguimiento de hoy</span>'+ico('down',16)+'</button><div id="ggMealLogBody" '+(mealLogExpanded?'':'hidden')+'>'+ (mealLogExpanded?'<div class="gg-log-body"><div class="row between"><span>Comidas registradas</span><span class="gg-log-count">'+n+' de '+total+'</span></div><div class="gg-log-progress" role="progressbar" aria-label="Comidas realizadas" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+n+'"><span style="width:'+(total?100*n/total:0)+'%"></span></div>'+mealNoteTodayButton(day)+'<button type="button" class="gg-log-link" data-act="mealLogHistory" aria-expanded="'+mealLogHistoryOpen+'">'+(mealLogHistoryOpen?'Ocultar registro':'Ver últimos 7 días')+' '+ico('down',14)+'</button>'+mealLogHistory(log)+'<button type="button" class="gg-month-link" data-act="mealMonthToggle" aria-expanded="'+mealMonthOpen+'">'+ico('calendar',18)+'<span>'+(mealMonthOpen?'Ocultar mi progreso mensual':'Mi progreso mensual')+'</span>'+ico('down',15)+'</button>'+monthPanel()+'</div>':'')+'</div>'+'</div>';
 }
 function mealLogRefresh(){
  if(!plan)return;const day=mealLogDay(),log=mealLogRead();mealLogRenderedDay=day;
@@ -1113,6 +1140,14 @@ header.subheader+main .tabs button{font-size:11px;line-height:1.18;padding:5px 3
 .gg-note-dialog-head small{font-size:13px;color:#526f8a}
 .gg-note-close{border:1px solid #d6e2ed;background:#fff;color:#173762;border-radius:9px;width:40px;height:40px;flex:none;font-size:24px;line-height:1}
 .gg-meal-note-dialog label{display:block;font-size:15px;font-weight:650;margin:0 0 7px}
+.gg-note-emotions{border:0;margin:0 0 15px;padding:0;min-width:0}.gg-note-emotions legend{padding:0;font-size:15px;font-weight:650;color:#173762}.gg-note-emotions>small{display:block;margin:3px 0 9px;color:#526f8a;font-size:12px}
+.gg-note-emotion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.gg-meal-note-dialog .gg-note-emotion{position:relative;display:block;margin:0;cursor:pointer;min-width:0;font-size:13px;font-weight:550}
+.gg-note-emotion input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.gg-note-emotion-pill{display:flex;align-items:center;gap:7px;min-height:44px;border:1px solid #dce4ed;background:#f8fafc;border-radius:10px;padding:5px 8px;color:#294665;transition:background .15s,border-color .15s}
+.gg-note-face{font-size:22px;line-height:1}.gg-note-emotion input:checked+.gg-note-emotion-pill{background:#e8f2ff;border-color:#1059b2;box-shadow:inset 0 0 0 1px #1059b2;color:#07449a;font-weight:650}.gg-note-emotion input:focus-visible+.gg-note-emotion-pill{outline:2px solid #1059b2;outline-offset:2px}
+.gg-note-tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.gg-note-tag{display:inline-flex;align-items:center;gap:4px;border:1px solid #dce6f2;border-radius:999px;padding:3px 7px;background:#f4f8fc;color:#294665;font-size:11px;font-weight:550}.gg-note-tag>span{font-size:15px;line-height:1}
+.gg-note-today{display:flex;align-items:center;gap:7px;width:100%;min-height:38px;margin:7px 0 3px;border:1px solid #dce7f1;border-radius:8px;padding:6px 9px;background:#f6f9fd;color:#244b77;font:600 13px system-ui;text-align:left}.gg-note-today>span{flex:1}.gg-note-today small{font-size:11px;color:#526f8a}
 .gg-meal-note-dialog textarea{box-sizing:border-box;width:100%;min-height:105px;font-size:16px;resize:vertical}
 .gg-note-private{font-size:13px;line-height:1.4;color:#526f8a;margin:9px 0}
 #ggMealNoteError{color:#9b2525;font-size:13px;margin:0 0 5px}
