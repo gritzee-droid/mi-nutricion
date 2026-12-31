@@ -590,16 +590,29 @@ function mealLogConfetti(i){
  const colors=['#FF717D','#FFB640','#FFD63E','#58D8A8','#41B9FF','#A485FF','#F274BC','#F9A35D'];
  const shapes=['♥','★','✦','♥','●','▰','★','✧','♡'];
  const vw=window.innerWidth,vh=window.innerHeight;
- const {anchor}=mealLogBurstHost(i),r=anchor?.getBoundingClientRect();
- const x=r?Math.max(vw*.24,Math.min(vw*.76,r.left+r.width/2)):vw*.5;
- const y=r?Math.max(vh*.33,Math.min(vh*.72,r.top+r.height/2)):vh*.60;
- for(let j=0;j<90;j++){
-  const angle=-Math.PI+(j/89)*Math.PI+(Math.random()-.5)*.38;
-  const distance=(.31+Math.random()*.52)*Math.min(vw*1.55,vh);
-  const dx=Math.cos(angle)*distance,dy=Math.sin(angle)*distance*.88+vh*(.02+Math.random()*.20);
-  mealLogParticle(layer,shapes[j%shapes.length],colors[(j+Math.floor(j/9))%colors.length],x+(Math.random()-.5)*24,y+(Math.random()-.5)*16,dx,dy,12+Math.random()*15,1450+Math.random()*900,Math.random()*210,(Math.random()-.5)*480,true);
+ // Two invisible origins near the lower side edges. Pieces arc upward, drift, and fade as they fall.
+ for(let side=0;side<2;side++){
+  const dir=side===0?1:-1;
+  for(let j=0;j<46;j++){
+   const piece=document.createElement('span');piece.className='gg-celebration-particle gg-cannon-particle';
+   piece.textContent=shapes[(j+side*3)%shapes.length];piece.style.color=colors[(j+side*4+Math.floor(j/9))%colors.length];
+   piece.style.left=(side===0?-3:vw+3)+'px';piece.style.top=(vh*(.73+Math.random()*.10))+'px';piece.style.fontSize=(10+Math.random()*16)+'px';
+   const travel=vw*(.30+Math.random()*.53),rise=vh*(.26+Math.random()*.34);
+   const drift=(Math.random()-.5)*vw*.12,spin=(Math.random()-.5)*560;
+   const duration=2500+Math.random()*700,delay=Math.random()*150+side*30;
+   const css={
+    '--gg-duration':duration+'ms','--gg-delay':delay+'ms',
+    '--gg-cx1':dir*travel*.65+'px','--gg-cy1':-rise+'px',
+    '--gg-cx2':(dir*travel*.86+drift*.55)+'px','--gg-cy2':(-rise*.68)+'px',
+    '--gg-cx3':(dir*travel*.94-drift*.30)+'px','--gg-cy3':(-rise*.12)+'px',
+    '--gg-cx4':(dir*travel+drift)+'px','--gg-cy4':vh*(.20+Math.random()*.16)+'px',
+    '--gg-cr1':spin*.28+'deg','--gg-cr2':spin*.58+'deg','--gg-cr3':spin*.8+'deg','--gg-spin':spin+'deg'
+   };
+   for(const [key,value] of Object.entries(css))piece.style.setProperty(key,value);
+   layer.appendChild(piece);
+  }
  }
- document.body.appendChild(layer);setTimeout(()=>layer.remove(),2850);
+ document.body.appendChild(layer);setTimeout(()=>layer.remove(),3500);
 }
 let mealLogDailyTimer=null;
 const GG_MEAL_LOCAL_BURST_MS=1300,GG_MEAL_FINAL_GAP_MS=500;
@@ -1037,6 +1050,15 @@ header.subheader+main .tabs button{font-size:11px;line-height:1.18;padding:5px 3
 @keyframes gg-burst-ring{0%{opacity:.8;transform:translate(-50%,-50%) scale(.3)}65%{opacity:.25}100%{opacity:0;transform:translate(-50%,-50%) scale(4.6)}}
 #ggMealConfetti{position:fixed;inset:0;z-index:2000}.gg-celebration-particle{position:absolute;display:block;line-height:1;font-family:system-ui,sans-serif;font-weight:800;text-shadow:0 1px 2px #76559022;opacity:0;will-change:transform,opacity;animation:gg-celebration-flight var(--gg-duration) cubic-bezier(.16,.65,.28,1) var(--gg-delay) both}
 @keyframes gg-celebration-flight{0%{transform:translate3d(-50%,-50%,0) scale(.2);opacity:0}16%{opacity:1}62%{transform:translate3d(calc(-50% + var(--gg-mx)),calc(-50% + var(--gg-my)),0) rotate(calc(var(--gg-spin) * .6)) scale(1);opacity:1}100%{transform:translate3d(calc(-50% + var(--gg-x)),calc(-50% + var(--gg-y)),0) rotate(var(--gg-spin)) scale(.35);opacity:0}}
+.gg-cannon-particle{animation:gg-cannon-flight var(--gg-duration) linear var(--gg-delay) both}
+@keyframes gg-cannon-flight{
+ 0%{transform:translate3d(-50%,-50%,0) scale(.35);opacity:0;animation-timing-function:cubic-bezier(.12,.65,.30,1)}
+ 8%{opacity:1}
+ 36%{transform:translate3d(calc(-50% + var(--gg-cx1)),calc(-50% + var(--gg-cy1)),0) rotate(var(--gg-cr1)) scale(1);opacity:1;animation-timing-function:cubic-bezier(.42,0,.7,1)}
+ 64%{transform:translate3d(calc(-50% + var(--gg-cx2)),calc(-50% + var(--gg-cy2)),0) rotate(var(--gg-cr2)) scale(.94);opacity:1}
+ 80%{transform:translate3d(calc(-50% + var(--gg-cx3)),calc(-50% + var(--gg-cy3)),0) rotate(var(--gg-cr3)) scale(.86);opacity:.80}
+ 100%{transform:translate3d(calc(-50% + var(--gg-cx4)),calc(-50% + var(--gg-cy4)),0) rotate(var(--gg-spin)) scale(.55);opacity:0}
+}
 @media(prefers-reduced-motion:reduce){#ggMealConfetti,.gg-meal-burst{display:none}.gg-log-progress span,.gg-log-toggle svg{transition:none}}
 </style>
 <style id="ggMonthStyle">
