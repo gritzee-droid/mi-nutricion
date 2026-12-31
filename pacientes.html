@@ -615,7 +615,7 @@ function mealLogScheduleDay(day,i){
   if(!plan||plan.patientId!==patient||plan.id!==planId||screen!==currentScreen||mealLogDay()!==day||check()!=='active')return;
   const total=p().meals.length;
   if(total>0&&mealLogCount(mealLogRead(),day)===total){mealLogConfetti(i);mealLogRefresh()}
- },GG_MEAL_LOCAL_BURST_MS+GG_MEAL_FINAL_GAP_MS);
+ },GG_MEAL_FINAL_GAP_MS);
 }
 function mealLogToggle(i){
  if(!Number.isInteger(i)||!p().meals[i])return;
