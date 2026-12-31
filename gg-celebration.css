@@ -1,0 +1,19 @@
+
+#ggMealConfetti{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;pointer-events:none;overflow:hidden;isolation:isolate}
+#ggMealConfetti .gg-celebration-particle{position:absolute;display:block;line-height:1;font-family:system-ui,sans-serif;font-weight:800;text-shadow:0 1px 2px #76559022;opacity:0;will-change:transform,opacity}
+#ggMealConfetti .gg-cannon-particle{animation:none}
+@keyframes gg-cannon-flight{0%{transform:var(--gg-cf0);opacity:0;animation-timing-function:ease-out}6%{opacity:1}30%{transform:var(--gg-cf1);opacity:1;animation-timing-function:ease-in}55%{transform:var(--gg-cf2);opacity:1}77%{transform:var(--gg-cf3);opacity:.82}100%{transform:var(--gg-cf4);opacity:0}}
+.gg-trophy-celebration{box-sizing:border-box;position:relative;z-index:1;width:min(330px,calc(100vw - 32px));max-height:calc(100% - 24px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:0 8px 8px;color:#66450d;font-family:system-ui,sans-serif;opacity:0;animation:gg-podium-reveal 3.95s cubic-bezier(.2,.8,.25,1) .1s both}
+.gg-trophy-sign{box-sizing:border-box;width:100%;padding:14px 12px;border:1px solid #f0cc72;border-radius:16px;background:linear-gradient(150deg,#fffdf4 6%,#fff2c8 90%);box-shadow:0 6px 22px #80560928,inset 0 1px 0 #fff;color:#68470e}
+.gg-trophy-sign strong{display:block;font-size:clamp(20px,6vw,26px);line-height:1.15;font-weight:850;overflow-wrap:anywhere}
+.gg-trophy-sign small{display:block;font-size:14px;line-height:1.35;color:#815a18;margin-top:6px;font-weight:650}
+.gg-trophy-stage{position:relative;display:flex;flex-direction:column;align-items:center;isolation:isolate;width:100%;padding:4px 0 0}
+.gg-trophy-stage:before{content:"";position:absolute;z-index:-1;inset:-25px 0 -15px;background:radial-gradient(ellipse at 50% 48%,#ffde76a3, #fff2b74d 40%,transparent 69%);pointer-events:none}
+.gg-trophy-cup{position:relative;z-index:2;font-size:clamp(78px,24vw,112px);line-height:1.1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;filter:drop-shadow(0 5px 5px #74541e46);margin:0 0 -8px;animation:gg-trophy-cup-arrive .65s cubic-bezier(.2,.8,.3,1.3) .1s both}
+.gg-trophy-podium{position:relative;box-sizing:border-box;width:min(164px,52%);height:56px;border-radius:7px 7px 12px 12px;background:linear-gradient(90deg,#bd8628 0%,#ffe69a 22%,#f6c85f 52%,#de9e25 90%);border:1px solid #d4a136;box-shadow:0 7px 0 #ae7823,0 10px 0 #96641c,0 14px 14px #754d263c,inset 0 1px 0 #fff2c4;display:flex;align-items:center;justify-content:center;font-weight:800;color:#69440b;text-shadow:0 1px 0 #ffe5a0;font-size:14px}
+.gg-trophy-podium:before{content:"";position:absolute;left:0;right:0;top:-8px;height:13px;border-radius:50%;border:1px solid #ead098;background:linear-gradient(180deg,#fff9d7,#f9d57e);box-sizing:border-box;box-shadow:0 1px 0 #c79737}
+.gg-trophy-stars{margin-top:6px;font-size:19px;color:#eeb33d;letter-spacing:2px;text-shadow:0 1px 1px #a67514,0 0 7px #ffd878b0;line-height:1}
+@keyframes gg-podium-reveal{0%{opacity:0;transform:scale(.76)}15%{opacity:1;transform:scale(1.025)}23%,77%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.94)}}
+@keyframes gg-trophy-cup-arrive{0%{transform:translateY(-12px) scale(.72);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+@media(max-height:500px){.gg-trophy-celebration{gap:7px}.gg-trophy-sign{padding:8px 10px}.gg-trophy-sign strong{font-size:20px}.gg-trophy-sign small{font-size:12px}.gg-trophy-cup{font-size:62px}.gg-trophy-podium{height:40px}.gg-trophy-stars{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#ggMealConfetti .gg-celebration-particle{display:none}.gg-trophy-celebration,.gg-trophy-cup{animation:none;opacity:1;transform:none}}
