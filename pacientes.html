@@ -664,13 +664,14 @@ function mealWeekPanel(w){
 
 function mealNoteFloatingButton(day){
  const saved=!!mealNoteForDay(mealNoteRead(),day);
- return '<button type="button" id="ggNoteFloat" class="gg-note-float'+(saved?' is-saved':'')+'" data-act="mealNoteToday" aria-label="'+(saved?'Editar mi nota de hoy, guardada':'Escribir mi nota de hoy')+'" title="Mi nota de hoy"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M8 8h5M8 12h3M8 16h8"/><path d="m15 11 5.1-5.1a1.55 1.55 0 0 0-2.2-2.2L12.8 8.8l-.7 3.1 2.9-.9z"/></svg><span class="gg-note-float-label">Nota</span><span class="gg-note-float-status" aria-hidden="true">'+(saved?'✓':'')+'</span></button>';
+ return '<button type="button" id="ggNoteFloat" class="gg-note-float'+(saved?' is-saved':'')+'" data-act="mealNoteToday" aria-label="'+(saved?'Editar mi nota de hoy, guardada':'Escribir mi nota de hoy')+'" title="Mi nota de hoy"><span class="gg-note-float-icon"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M8 8h5M8 12h3M8 16h8"/><path d="m15 11 5.1-5.1a1.55 1.55 0 0 0-2.2-2.2L12.8 8.8l-.7 3.1 2.9-.9z"/></svg><span class="gg-note-float-status" aria-hidden="true">'+(saved?'✓':'')+'</span></span><span class="gg-note-float-label">'+(saved?'Tu nota de hoy está guardada':'Registra tu nota de hoy')+'</span></button>';
 }
 function mealNoteFloatingRefresh(day){
  const el=document.getElementById('ggNoteFloat');if(!el||!plan)return;
  const saved=!!mealNoteForDay(mealNoteRead(),day);
  el.classList.toggle('is-saved',saved);el.setAttribute('aria-label',saved?'Editar mi nota de hoy, guardada':'Escribir mi nota de hoy');
  const dot=el.querySelector('.gg-note-float-status');if(dot)dot.textContent=saved?'✓':'';
+ const label=el.querySelector('.gg-note-float-label');if(label)label.textContent=saved?'Tu nota de hoy está guardada':'Registra tu nota de hoy';
 }
 
 function ggDockAttach(){
@@ -1310,11 +1311,13 @@ body.gg-dock-active #app{height:calc(100dvh - var(--gg-dock-height));min-height:
 body.gg-dock-active #app::-webkit-scrollbar{display:none}
 body.gg-dock-active #app>main{flex:1 0 auto}
 body.gg-dock-active #app>header,body.gg-dock-active #app>.footer,body.gg-dock-active #app>.demo,body.gg-dock-active #app>#installPanel{flex-shrink:0}
-#ggActionDock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:40;width:min(480px,100%);height:var(--gg-dock-height);box-sizing:border-box;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;justify-items:center;gap:10px;padding:5px 12px calc(5px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #dce6f2;box-shadow:0 -3px 16px #102b6210;isolation:isolate}
-#ggNoteSlot{min-width:0;display:flex;justify-content:center}
-#ggActionDock #ggNoteFloat{position:relative;right:auto;bottom:auto;width:52px;height:52px;min-width:52px;min-height:52px;border-radius:50%;flex-direction:column;justify-content:center;gap:0;box-shadow:0 3px 9px #063e8530;padding:3px 0;font-size:10px;line-height:1.1}
-#ggActionDock #ggNoteFloat svg{width:23px;height:23px}
-#ggActionDock #ggNoteFloat .gg-note-float-label{font-size:10px;line-height:1.15;margin-top:1px}
+#ggActionDock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:40;width:min(480px,100%);height:var(--gg-dock-height);box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;justify-items:stretch;gap:10px;padding:5px 12px calc(5px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #dce6f2;box-shadow:0 -3px 16px #102b6210;isolation:isolate}
+#ggNoteSlot{min-width:0;width:100%;display:flex;justify-content:flex-start}
+#ggActionDock #ggNoteFloat{position:relative;right:auto;bottom:auto;width:100%;height:52px;min-width:0;min-height:52px;border:0;border-radius:10px;background:transparent;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;box-shadow:none;padding:0;text-align:left;color:#173762;font-size:13px;line-height:1.2}
+#ggActionDock #ggNoteFloat .gg-note-float-icon{position:relative;width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border:1px solid #126dcc;border-radius:10px;background:linear-gradient(145deg,#2b83d8,#0758b8);color:white;box-shadow:0 3px 9px #063e8530}
+#ggActionDock #ggNoteFloat svg{width:28px;height:28px}
+#ggActionDock #ggNoteFloat .gg-note-float-label{min-width:0;font-size:13.5px;line-height:1.25;margin:0;font-weight:650;overflow-wrap:normal}
+#ggActionDock #ggNoteFloat.is-saved .gg-note-float-label{color:#42677a}
 #ggActionDock #ggNoteFloat .gg-note-float-status{top:0;right:0}
 #ggActionDock #ggWaWidget{position:static;right:auto;bottom:auto;z-index:auto;display:block;width:52px;min-width:52px;height:52px}
 #ggActionDock #ggWaToggle{width:52px;height:52px;min-height:52px;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 9px #075e5430;color:#fff;background:#25d366}
@@ -1323,6 +1326,6 @@ body.gg-dock-active #app>header,body.gg-dock-active #app>.footer,body.gg-dock-ac
 #ggActionDock #ggWaDot{top:0;right:0}
 #ggActionDock #ggWaPanel{position:absolute;right:12px;bottom:calc(100% + 8px);width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - var(--gg-dock-height) - 16px)}
 body.gg-dock-active #mealScrollCue{bottom:calc(var(--gg-dock-height) + 9px)}
-@media(max-width:320px){#ggActionDock{gap:6px;padding-left:8px;padding-right:8px}}
+@media(max-width:320px){#ggActionDock{gap:6px;padding-left:8px;padding-right:8px}#ggActionDock #ggNoteFloat{gap:7px}#ggActionDock #ggNoteFloat .gg-note-float-label{font-size:12.5px}}
 
 </style></body></html>
