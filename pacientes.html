@@ -727,6 +727,23 @@ function mealLogPulseStar(i){
 function mealLogConfetti(i,award='day'){ggShowCelebration(award,award==='trophy'?p().name:'')}
 let mealLogDailyTimer=null;
 const GG_MEAL_LOCAL_BURST_MS=1300,GG_MEAL_FINAL_GAP_MS=500;
+
+const GG_DAY_CELEBRATIONS='gg.day-celebrations.v1:',GG_DAY_CELEBRATION_LIMIT=2;
+const mealLogDayViews=new Map();
+function mealLogClaimDailyView(patient,day){
+ const key=GG_DAY_CELEBRATIONS+String(patient)+':'+day;
+ let count=mealLogDayViews.get(key)||0;
+ try{
+  const saved=Number(localStorage.getItem(key)||0);
+  if(Number.isInteger(saved)&&saved>=0)count=Math.max(count,saved);
+ }catch(e){}
+ if(count>=GG_DAY_CELEBRATION_LIMIT)return false;
+ const next=count+1;
+ mealLogDayViews.set(key,next);
+ try{localStorage.setItem(key,String(next))}catch(e){}
+ return true;
+}
+
 function mealLogCancelDaily(){
  if(mealLogDailyTimer!==null){clearTimeout(mealLogDailyTimer);mealLogDailyTimer=null}
 }
@@ -738,7 +755,7 @@ function mealLogScheduleDay(day,i){
   mealLogDailyTimer=null;
   if(!plan||plan.patientId!==patient||plan.id!==planId||screen!==currentScreen||mealLogDay()!==day||check()!=='active')return;
   const total=p().meals.length;
-  if(total>0&&mealLogCount(mealLogRead(),day)===total){mealLogConfetti(i,mealWeekData().earned?'trophy':'day');mealLogRefresh()}
+  if(total>0&&mealLogCount(mealLogRead(),day)===total&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof ggShowCelebration==='function'&&mealLogClaimDailyView(patient,day)){mealLogConfetti(i,mealWeekData().earned?'trophy':'day');mealLogRefresh()}
  },GG_MEAL_FINAL_GAP_MS);
 }
 function mealLogToggle(i){
