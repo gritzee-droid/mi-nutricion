@@ -558,28 +558,33 @@ function mealLogBurstTheme(i){
 function mealLogParticle(layer,shape,color,x,y,dx,dy,size,duration,delay,spin,global){
  const piece=document.createElement('span');piece.className='gg-celebration-particle';piece.textContent=shape;
  piece.style.left=x+'px';piece.style.top=y+'px';piece.style.color=color;piece.style.fontSize=size+'px';
- const midX=dx*.72,midY=dy*.90-(global?16:5);
+ const midX=dx*.88,midY=dy*.88-(global?16:0);
  for(const [k,v] of Object.entries({'--gg-x':dx+'px','--gg-y':dy+'px','--gg-mx':midX+'px','--gg-my':midY+'px','--gg-spin':spin+'deg','--gg-duration':duration+'ms','--gg-delay':delay+'ms'}))piece.style.setProperty(k,v);
  layer.appendChild(piece);
 }
 function mealLogPulseStar(i){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const {host,anchor}=mealLogBurstHost(i);if(!host||!anchor)return;
+ const {host}=mealLogBurstHost(i);if(!host)return;
  host.querySelector('.gg-meal-burst')?.remove();
- const h=host.getBoundingClientRect(),a=anchor.getBoundingClientRect(),theme=mealLogBurstTheme(i);
- const x=a.left+a.width/2-h.left,y=a.top+a.height/2-h.top;
+ const h=host.getBoundingClientRect(),theme=mealLogBurstTheme(i),width=host.clientWidth||h.width,height=host.clientHeight||h.height;
+ if(width<=0||height<=0)return;
+ const x=width/2,y=height/2,compact=host.classList.contains('gg-meal-mark');
  const layer=document.createElement('span');layer.className='gg-meal-burst';layer.setAttribute('aria-hidden','true');
- const ring=document.createElement('span');ring.className='gg-burst-ring';ring.style.left=x+'px';ring.style.top=y+'px';ring.style.borderColor=theme.colors[0];layer.appendChild(ring);
- const compact=host.classList.contains('gg-meal-mark');
- for(let j=0;j<18;j++){
-  let angle=j/18*Math.PI*2+(Math.random()-.5)*.3;
-  if(theme.motion==='fan')angle=-Math.PI+j/17*Math.PI;
-  const spread=(compact?30:38)+Math.random()*(compact?32:42);
-  let dx=Math.cos(angle)*spread,dy=Math.sin(angle)*spread;
-  if(theme.motion==='bubbles')dy-=19;
-  if(theme.motion==='night'){dx*=.92;dy*=1.18;}
-  if(theme.motion==='sunrise')dy-=8;
-  mealLogParticle(layer,theme.shapes[j%theme.shapes.length],theme.colors[j%theme.colors.length],x,y,dx,dy,9+Math.random()*7,670+Math.random()*360,Math.random()*95,(Math.random()-.5)*200,false);
+ const ring=document.createElement('span');ring.className='gg-burst-ring';ring.style.left=x+'px';ring.style.top=y+'px';ring.style.borderColor=theme.colors[0];
+ const ringSize=Math.min(18,height*.20,width*.20);ring.style.width=ringSize+'px';ring.style.height=ringSize+'px';layer.appendChild(ring);
+ const rx=Math.max(3,width/2-10),ry=Math.max(3,height/2-10),cols=6,rows=compact?2:4;
+ const clamp=n=>Math.max(-1,Math.min(1,n));
+ const pace=theme.motion==='fan'?620:theme.motion==='night'?800:theme.motion==='bubbles'?750:700;
+ let j=0;
+ // Mirrored points occupy the entire rectangle, keeping the burst centered throughout.
+ for(let row=0;row<rows/2;row++){
+  for(let col=0;col<cols;col++){
+   const u=clamp(-1+2*col/(cols-1)+(Math.random()-.5)*.14),v=clamp(-1+2*row/(rows-1)+(Math.random()-.5)*.13);
+   const dx=u*rx,dy=v*ry,delay=Math.random()*65,duration=pace+Math.random()*230,size=compact?8+Math.random()*4:9+Math.random()*7,spin=(Math.random()-.5)*230;
+   for(const dir of [1,-1]){
+    mealLogParticle(layer,theme.shapes[j%theme.shapes.length],theme.colors[j%theme.colors.length],x,y,dir*dx,dir*dy,size,duration,delay,dir*spin,false);j++;
+   }
+  }
  }
  host.appendChild(layer);setTimeout(()=>layer.remove(),GG_MEAL_LOCAL_BURST_MS);
 }
