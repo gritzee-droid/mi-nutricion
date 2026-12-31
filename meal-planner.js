@@ -326,5 +326,11 @@ const GG_PLANNER = (() => {
     if(e.target.matches('[data-ggx-check]')){setCheck(e.target.dataset.ggxCheck,e.target.checked);return true}
     return false;
   }
-  return {apply,title,rows,prep,reset,toolbar,shortcut,planPanel,homeTile,dailyMenu,list,handle,change,allowed,aggregate,itemsForMeal,save,read,filtered,complementRows};
+  function navSnapshot(){return {drafts:[...drafts].map(([key,value])=>[key,{...value}]),dates:dates===null?null:[...dates],periodOffset,filter,returnScreen,dailyDate,dailyOpenMeal}}
+  function navRestore(state){
+    if(!state)return;
+    closeSwap();drafts.clear();for(const [key,value] of state.drafts)drafts.set(key,{...value});
+    dates=state.dates===null?null:new Set(state.dates);periodOffset=state.periodOffset;filter=state.filter;returnScreen=state.returnScreen;dailyDate=state.dailyDate;dailyOpenMeal=state.dailyOpenMeal;message='';clearTimeout(messageTimer);
+  }
+  return {apply,title,rows,prep,reset,toolbar,shortcut,planPanel,homeTile,dailyMenu,list,handle,change,allowed,aggregate,itemsForMeal,save,read,filtered,complementRows,navSnapshot,navRestore};
 })();
