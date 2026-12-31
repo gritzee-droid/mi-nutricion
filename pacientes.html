@@ -1314,10 +1314,11 @@ body.gg-dock-active #app>header,body.gg-dock-active #app>.footer,body.gg-dock-ac
 #ggActionDock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:40;width:min(480px,100%);height:var(--gg-dock-height);box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:6px 14px calc(16px + env(safe-area-inset-bottom,0px));background:transparent;border:0;box-shadow:none;pointer-events:none;isolation:isolate}
 #ggNoteSlot{min-width:0;width:54px;flex:0 0 54px;display:flex;justify-content:flex-end;pointer-events:none}
 #ggActionDock #ggNoteFloat{position:relative;right:auto;bottom:auto;width:54px;max-width:54px;height:54px;min-width:54px;min-height:54px;border:1px solid #126dcc;border-radius:50%;pointer-events:auto;background:linear-gradient(145deg,#2b83d8,#0758b8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 5px 15px #063e853c;padding:3px 0;text-align:center;color:#fff;text-shadow:none;font:650 10px/1.1 system-ui,-apple-system,sans-serif}
-#ggActionDock #ggNoteFloat .gg-note-float-icon{position:static;width:29px;height:29px;flex:0 0 29px;box-sizing:border-box;display:grid;place-items:center;border:0;background:transparent;color:white;box-shadow:none}
+#ggActionDock #ggNoteFloat:not(.is-saved){border:2px solid #fff;background:linear-gradient(145deg,#ffe88c 0%,#ffd04f 48%,#f5b92d 100%);color:#102b62;box-shadow:0 0 0 1px #dda82e,0 5px 12px #67470838;font-weight:750}
+#ggActionDock #ggNoteFloat .gg-note-float-icon{position:static;width:29px;height:29px;flex:0 0 29px;box-sizing:border-box;display:grid;place-items:center;border:0;background:transparent;color:inherit;box-shadow:none}
 #ggActionDock #ggNoteFloat svg{width:26px;height:26px}
-#ggActionDock #ggNoteFloat .gg-note-float-label{min-width:0;width:auto;flex:0 0 auto;font-size:10px;line-height:1.1;margin:0;font-weight:650;text-align:center}
-#ggActionDock #ggNoteFloat .gg-note-float-status{display:grid;top:0;right:0;width:13px;height:13px;border:2px solid #fff;box-sizing:border-box;background:#ffc34d;text-shadow:none}
+#ggActionDock #ggNoteFloat .gg-note-float-label{min-width:0;width:auto;flex:0 0 auto;font-size:10px;line-height:1.1;margin:0;font-weight:inherit;text-align:center}
+#ggActionDock #ggNoteFloat .gg-note-float-status{display:grid;top:0;right:0;width:13px;height:13px;border:2px solid #fff;box-sizing:border-box;background:#f49124;text-shadow:none}
 #ggNoteFloat .gg-note-saved-content{display:none}
 #ggActionDock #ggNoteFloat.is-saved{width:54px;min-width:54px;max-width:54px;height:54px;min-height:54px;border-radius:50%;padding:3px 0;gap:0}
 #ggActionDock #ggNoteFloat.is-saved .gg-note-float-icon,#ggActionDock #ggNoteFloat.is-saved .gg-note-float-label{display:none}
