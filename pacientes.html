@@ -451,7 +451,8 @@ const GG_NOTE_EMOTIONS=[
  {id:'cansancio',emoji:'😴',label:'Cansancio'},
  {id:'aburrimiento',emoji:'😐',label:'Aburrimiento'},
  {id:'estres',emoji:'😣',label:'Estrés'},
- {id:'tristeza',emoji:'😢',label:'Tristeza'}
+ {id:'tristeza',emoji:'😢',label:'Tristeza'},
+ {id:'enojo',emoji:'😠',label:'Enojo'}
 ];
 function mealNoteEmotionIds(value){return GG_NOTE_EMOTIONS.filter(e=>Array.isArray(value)&&value.includes(e.id)).map(e=>e.id)}
 function mealNoteEmotionTags(value){
